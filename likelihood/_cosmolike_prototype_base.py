@@ -370,7 +370,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           source_multihisto_file=self.source_file,
           source_ntomo=int(self.source_ntomo))
       ci.init_data_fourier(self.cov_file, self.mask_file, self.data_vector_file)
-      # seems enough to compute PM
+      # Low settings (table boost 0.35, integration level -1) because
+      # this route asks CosmoLike for no prediction of its own (see the
+      # use_emulator comment above). The per-probe multipliers follow the
+      # same yaml keys as the branch below.
       ci.init_accuracy_boost(
           accuracy_boost=0.35,
           integration_accuracy=-1,
@@ -379,6 +382,12 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           integration_accuracy_gg=getattr(self, "integration_accuracy_gg", 1.0),
       )
     else:
+      # The yaml accuracy keys: accuracyboost scales the lookup-table
+      # sizes, integration_accuracy selects the base node count of every
+      # integral, and integration_accuracy_ss, _gs and _gg multiply the
+      # radial nodes of cosmic shear, galaxy-galaxy lensing and galaxy
+      # clustering only. getattr returns 1.0 (no change) when a likelihood
+      # yaml has no such key.
       ci.init_accuracy_boost(
           accuracy_boost=self.accuracyboost,
           integration_accuracy=int(self.integration_accuracy),
