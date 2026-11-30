@@ -11,8 +11,8 @@ This file only starts the shared driver, run() in
 external_modules/code/cosmolike_core/cocoa_hybrid_sampling.py, whose
 docstring lists every option. The driver reads the evaluate YAML (--input
 selects another) and evaluates its sampler.evaluate.override point first.
-It then fixes one sampled parameter (--profile, a name or a zero-based
-index) at each value of a grid centered on a saved minimum (--minfile, the
+It then fixes one sampled parameter (by name, e.g. --profile ns) at each grid
+value around a saved minimum (--minfile, the
 JSON result of EXAMPLE_EMUL2_MINIMIZE1.py with the same YAML) and repeats
 the annealed emcee minimization over the other parameters. The minimized
 -2 log posterior against the fixed value is a profile of the posterior;
