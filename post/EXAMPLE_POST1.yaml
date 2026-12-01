@@ -1,8 +1,10 @@
 # Reweight EMUL2 case 1 to CAMB at the CAMB baseline of EXAMPLE_EVALUATE1.yaml.
 # For Nautilus, set output to ./projects/roman_fourier/chains/EXAMPLE_EMUL2_NAUTILUS1.
 output: ./projects/roman_fourier/chains/EXAMPLE_EMUL2_MCMC1
+
 timing: true
 stop_at_error: false
+
 post:
   suffix: camb
   remove:
@@ -19,35 +21,217 @@ post:
         stop_at_error: false
         use_renames: true
         extra_args:
+          # halofit_version: the recipe of CAMB's nonlinear Halofit class (mead2020 = HMCode-2020)
           halofit_version: mead2020
+          # AccuracyBoost: CAMB's global accuracy boost
           AccuracyBoost: 1.05
+          # lens_potential_accuracy: raises CAMB's max_eta_k for lensed C_l; it also moves
+          # the matter power at the 7e-4 level
           lens_potential_accuracy: 1.0
-          num_massive_neutrinos: 1
-          nnu: 3.046
-          standard_neutrino_neff: 3.046
-          dark_energy_model: ppf
-          accurate_massive_neutrino_transfers: false
-          k_per_logint: 15
+          # kmax: floor of the transfer-function k range [1/Mpc]; the likelihood raises the
+          # effective value to kmax_boltzmann x accuracyboost when that is larger
           kmax: 7.5
+          # k_per_logint: transfer-function k samples per log interval (0 = CAMB's optimized spacing)
+          k_per_logint: 15
+          # nnu: N_eff, the effective number of neutrino species
+          nnu: 3.046
+          # standard_neutrino_neff: the N_eff assumed in the mnu -> omeganuh2 conversion
+          # and in the BBN Delta N_eff
+          standard_neutrino_neff: 3.046
+          # num_massive_neutrinos: number of massive neutrino eigenstates
+          num_massive_neutrinos: 1
+          # dark_energy_model: ppf = w0-wa dark energy whose perturbations can cross w = -1
+          dark_energy_model: ppf
+          # accurate_massive_neutrino_transfers: full massive-neutrino transfer accuracy
+          accurate_massive_neutrino_transfers: false
+          # CAMB 1.6.7 defaults, pinned so a CAMB update cannot change them
+          # neutrino_hierarchy: neutrino mass splitting (degenerate, normal or inverted)
+          neutrino_hierarchy: degenerate
+          # MassiveNuMethod: massive-neutrino perturbation approximation (Nu_best = CAMB's
+          # accurate default)
+          MassiveNuMethod: Nu_best
+          # meffsterile: effective sterile-neutrino mass [eV] (0 = none)
+          meffsterile: 0.0
+          # TCMB: the CMB temperature today [K]
+          TCMB: 2.7255
+          # bbn_predictor: the BBN table that sets Y_He from ombh2 and Delta N_eff
+          bbn_predictor: "PRIMAT_Yp_DH_ErrorMC_2021.dat"
+          # Alens: scaling of the CMB lensing potential (acts on C_l only)
+          Alens: 1.0
+          # omk: curvature density (0 = flat)
+          omk: 0.0
+          # recombination_model: the recombination history code
+          recombination_model: Recfast
+          # reionization_model: the reionization history (tau is a params entry)
+          reionization_model: TanhReionization
+          # non_linear_model: the nonlinear P(k) class (its recipe is halofit_version above)
+          non_linear_model: Halofit
+          # initial_power_model: the primordial power spectrum class
+          initial_power_model: InitialPowerLaw
+          # lSampleBoost: density of the sampled C_l multipoles
+          lSampleBoost: 1.0
+          # lAccuracyBoost: Boltzmann hierarchy multipole cap boost
+          lAccuracyBoost: 1.0
+          # DoLateRadTruncation: truncate the late-time radiation hierarchies
+          DoLateRadTruncation: true
+          # lens_margin: extra multipole margin added to lmax for lensed C_l
+          lens_margin: 150
+          # k_eta_fac: max_eta_k = k_eta_fac x lmax when lens_potential_accuracy = 0
+          k_eta_fac: 2.5
+          # lens_k_eta_reference: max_eta_k = lens_k_eta_reference x lens_potential_accuracy
+          # when lens_potential_accuracy > 0
+          lens_k_eta_reference: 18000.0
     likelihood:
       roman_fourier.cosmic_shear:
-        use_emulator: 0
+        # path: the folder with this project's data (the .dataset file and the files it names)
         path: ./external_modules/data/roman_fourier
+        # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
+        # (roman_example.dataset assumes the lens sample equals the source sample)
         data_file: roman_example.dataset
-        print_datavector: false
-        print_datavector_file: ./projects/roman_fourier/chains/roman_fourier_theory.modelvector
+
+        # numerical accuracy
+        # accuracyboost: the global CosmoLike accuracy knob; refines the z, k, ell and chi
+        # grids. Two grids of this project need more than 1 (2026-10-01):
+        # - the z nodes of the power-spectrum tables (CosmoLike interpolates P(k, z)
+        #   linearly in z between them) need 4 times the nodes of accuracyboost 1: the
+        #   3x2pt chi2 moves by 0.25, 0.030, 0.002 from 1 to 2, 4, 8 times the nodes.
+        #   accuracyboost 2 doubles them and pk_z_refinement 2 doubles them again;
+        # - the CFAST-PT tables of the TATT and one-loop bias terms need accuracyboost 2:
+        #   at 1 the CFAST-PT vs FAST-PT check of the tests reaches delta chi2 0.25
+        #   (cosmic shear) and 0.31 (3x2pt), above the 0.2 band; at 2 it is 0.11 and 0.14.
+        # Do not lower either to save time (README: "Minimum accuracy parameters").
         accuracyboost: 2.0
+        # internal_accuracyboost: the CFAST-PT convolution grid and its output grid
+        # (accuracyboost multiplies it too)
+        internal_accuracyboost: 1.0
+        # nonlimber_accuracyboost: the non-Limber FFTLog chi grid and the z nodes of the P(k)
+        # tables, on top of accuracyboost (which multiplies them too). 4 in this project:
+        # the highest bin's n(z) ends at z = 3.99, between radial nodes at boost 1, where
+        # that bin's non-Limber correction to C_gs is off by up to 50%
+        # (tests/data_vector/README.md)
+        nonlimber_accuracyboost: 4.0
+        # nonlimber_zmax: upper redshift of the non-Limber radial grid (core default and
+        # minimum 4.0); 5.0 clears the n(z) end at z = 3.99 and the low-k truncation of the
+        # highest bin's transform down to l = 30 (tests/data_vector/README.md)
+        nonlimber_zmax: 5.0
+        # pk_z_refinement: integer factor on the z nodes of the P(k, z) interpolation tables
+        pk_z_refinement: 2
+        # nonlimber_tolerance_gg: early-exit tolerance of the non-Limber w(theta) C_l
+        # (0 = no early exit, the Fisher-derivative setting)
+        nonlimber_tolerance_gg: 0.002
+        # nonlimber_tolerance_gs: early-exit tolerance of the non-Limber gamma_t C_l
+        # (0 = no early exit, the Fisher-derivative setting)
+        nonlimber_tolerance_gs: 0.01
+        # lmax_nonlimber: the FKEM cap: C_gg and C_gs are non-Limber below it and Limber
+        # above (core default 150); this project caps at 200: cap 150 errs by
+        # delta chi2 = 43 in C_gs at an extreme-IA test model (tests/data_vector/README.md)
+        lmax_nonlimber: 200
+        # integration_accuracy: base level of the radial quadrature node counts (integer,
+        # 0 = default; higher = more nodes)
         integration_accuracy: 0
+        # integration_accuracy_ss: multiplier on the cosmic-shear radial quadrature nodes
+        integration_accuracy_ss: 1.0
+        # integration_accuracy_gs: multiplier on the galaxy-galaxy-lensing radial quadrature nodes
+        integration_accuracy_gs: 1.0
+        # integration_accuracy_gg: multiplier on the galaxy-clustering radial quadrature nodes
+        integration_accuracy_gg: 1.0
+
+        # n(z) handling
+        # photoz_histogram_akima: n(z) reconstruction: 0 = interpolated curve
+        # (photoz_interpolation_type below), 1 = histogram + Akima
+        photoz_histogram_akima: 0
+        # photoz_histogram_akima_factor: the Akima reconstruction factor, 3, 5 or 7
+        # (accuracy boosts never change it)
+        photoz_histogram_akima_factor: 3
+        # photoz_interpolation_type: n(z) interpolation: 0 = cubic spline, 1 = linear,
+        # 2+ = Steffen (monotone)
+        photoz_interpolation_type: 0
+        # photoz_zmid_convention: n(z) file z column: 0 = Z_LOW (left bin edges),
+        # 1 = Z_MID (sample points)
+        photoz_zmid_convention: 0
+
+        # Limber and non-Limber choices
+        # adopt_limber_gs: galaxy-galaxy lensing: 1 = Limber at every multipole,
+        # 0 = non-Limber below lmax_nonlimber
+        adopt_limber_gs: 0
+        # adopt_limber_gg: galaxy clustering: 0 = non-Limber below lmax_nonlimber,
+        # 1 = Limber at every multipole
+        adopt_limber_gg: 0
+        # include_HOD_GX: galaxy probes: 0 = perturbative galaxy bias, 1 = halo-model (HOD)
+        # galaxy power (Limber only: needs adopt_limber_gg = adopt_limber_gs = 1)
+        include_HOD_GX: 0
+        # include_halo_IA: 0 = the IA_model below, 1 = halo-model IA (Fortuna et al. 2021;
+        # NLA only, Limber gs, include_HOD_GX = 0)
+        include_halo_IA: 0
+        # nonlimber_lowrank_gg: non-Limber w(theta) engine: 0 = FKEM (default), 1 = low-rank:
+        # the density-density term keeps the full one-loop P_g through a per-bin SVD of sqrt(P_g)
+        nonlimber_lowrank_gg: 0
+        # nonlimber_lowrank_rank: SVD ranks kept per lens bin (1-16)
+        nonlimber_lowrank_rank: 5
+        # nonlimber_lowrank_lmax: the low-rank engine's own non-Limber ell cap
+        nonlimber_lowrank_lmax: 150
+
+        # table limits
+        # kmax_boltzmann: k_max [1/Mpc] asked of the Boltzmann code, times accuracyboost
         kmax_boltzmann: 10.0
+        # growth_k: wavenumber [1/Mpc] where the growth D(z) is read from P_lin(z, k)
+        growth_k: 0.05
+
+        # theory route and run options
+        # speed: cobaya's evaluations-per-second hint for sampler blocking
+        speed: 1
+        # non_linear_emul: nonlinear P(k) on the Boltzmann route: 1 = EuclidEmulator2,
+        # 2 = halofit (the camb block's halofit_version)
         non_linear_emul: 2
-        IA_model: 0
-        IA_code: 0
-        IA_redshift_evolution: 3
+        # external_nz_modeling: 1 = resend the n(z) arrays to CosmoLike at every evaluation,
+        # so a user function can change them per point; 0 = CosmoLike reads the files once
+        external_nz_modeling: 0
+        # use_emulator: theory route: 0 = Boltzmann code, 1 = data-vector emulators,
+        # 2 = hybrid (emulated background and P(k), CosmoLike projections)
+        use_emulator: 0
+        # debug: CosmoLike log level debug instead of info
         debug: false
+
+        # intrinsic alignments
+        # IA_redshift_evolution: 0 = no IA (amplitudes zero), 1 = the luminosity-function NLA
+        # amplitude (IA_NLA_LF), 2 = one amplitude per source bin, 3 = a power law in (1+z)
+        IA_redshift_evolution: 3
+        # IA_model: 0 = NLA, 1 = TATT
+        IA_model: 0
+        # IA_code: 0 = CFAST-PT (default), 1 = FAST-PT (accuracy tests only)
+        IA_code: 0
+
+        # data-vector layout
+        # ggl_exclude: the excluded galaxy-galaxy-lensing (lens, source) bin pairs, counted
+        # from 0; they fix the data-vector layout, so every probe choice needs the same list
+        ggl_exclude: [[4,0],[5,0],[6,0],[6,1],[6,2],[7,0],[7,1],[7,2],[7,3]]
+
+        # baryonic feedback
+        # add_baryons_on_dv: contaminate the matter power with the hydro simulation named
+        # by which_bsims_add_on_dv
+        add_baryons_on_dv: False
+        # which_bsims_add_on_dv: the hydro-simulation scenario add_baryons_on_dv applies
+        which_bsims_add_on_dv: "antilles-2"
+        # use_baryon_pca: marginalize baryonic feedback over the amplitudes of principal
+        # components added to the data vector (read from the .dataset's baryon_pca_file)
+        use_baryon_pca: False
+        # create_baryon_pca: this run computes the baryon PCs from baryon_pca_select_sims
+        # and writes them to filename_baryon_pca
         create_baryon_pca: false
+        # baryon_pca_select_sims: the simulation scenarios the PCs are built from
         baryon_pca_select_sims: antilles-2-99/antilles-101-378/antilles-380-400
+        # filename_baryon_pca: where create_baryon_pca writes the PCs
         filename_baryon_pca: ./projects/roman_fourier/chains/pca.txt
+        # external_baryon_suppression: the bfmt theory block supplies the suppression S(k, z)
+        # of the nonlinear power (excludes use_baryon_pca and add_baryons_on_dv)
         external_baryon_suppression: false
+
+        # diagnostics
+        # print_datavector: write the theory data vector to print_datavector_file at
+        # every evaluation
+        print_datavector: false
+        # print_datavector_file: where the data vector is written
+        print_datavector_file: ./projects/roman_fourier/chains/roman_fourier_theory.modelvector
     params:
       tau:
         value: 0.0697186
