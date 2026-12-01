@@ -246,20 +246,17 @@ settings (the full comparison is both invocations):
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_halofit_ee2):
 NL1 evaluates the cosmic-shear data vector and NL2 the 3x2pt one, each
-with both nonlinear-power sources at the ten shared cosmologies
-(halofit, `non_linear_emul: 2`, is the frozen contract's setting).
-Measured on 2026-09-23 (the figure below, frozen mask):
-
-- NL1 (cosmic shear): per-cosmology $\Delta\chi^2$ between 29.1
-  and 864.7 (median 99.9), largest at the high-omegam draws; under
-  `--mask=ones` it repeats these values digit for digit - the
-  contract mask keeps every shear point, so the two masks coincide
-  there.
-- NL2 (3x2pt): between 358.4 and 3876.0 (median 879.8), largest at
-  the high-omegam draws; it does not run under `ones` - with every
-  data point kept the shipped covariance is not positive definite
-  and cosmolike aborts at model build (`IP::set_inv_cov`, the
-  Warning above).
+with both nonlinear-power sources at the ten shared cosmologies.
+`non_linear_emul: 2` selects CAMB's nonlinear model, HMCode2020
+(`halofit_version: mead2020`), the frozen contract's setting;
+`non_linear_emul: 1` selects EuclidEmulator2. At each cosmology the
+run prints $\Delta\chi^2 = \delta^{\rm T} C^{-1} \delta$, where
+$\delta$ is the difference between the two data vectors after the
+mask and $C$ the covariance. For NL1 the contract mask keeps every
+shear point, so `--mask=ones` repeats the frozen-mask values; NL2
+does not run under `ones` - with every data point kept the shipped
+covariance is not positive definite and cosmolike aborts at model
+build (`IP::set_inv_cov`, the Warning above).
 
 ![The ten cosmologies, colored by the Halofit-vs-EE2 difference](halofit_vs_ee2_points.png)
 

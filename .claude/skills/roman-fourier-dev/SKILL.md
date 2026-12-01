@@ -20,9 +20,14 @@ and notebooks.
   (`cosmic_shear`, `combo_2x2pt`, `combo_3x2pt`), each a .py + .yaml pair,
   with `params_lens.yaml` and `params_source.yaml`. The yaml headers document
   every accuracy key with its measured convergence.
-- EXAMPLE families at the project root: `EXAMPLE_EVALUATE1-2` (1 with a
-  notebook), `EXAMPLE_EVALUATE_COVARIANCE.*`, `EXAMPLE_MCMC2` and
-  `EXAMPLE_EMUL2_*` (hybrid).
+- EXAMPLE families: at the project root, `EXAMPLE_EVALUATE1-3` (1 with a
+  notebook), `EXAMPLE_EVALUATE_COVARIANCE.*` and the hybrid
+  `EXAMPLE_EMUL2_EVALUATE1-3`; in mcmc/, `EXAMPLE_MCMC2-3` (there is no
+  MCMC1), `EXAMPLE_EMUL2_MCMC1-3` and the `EXAMPLE_EMUL2_NAUTILUS1-3`
+  drivers; in min/, `EXAMPLE_EMUL2_MINIMIZE1-3`; in prof/,
+  `EXAMPLE_EMUL2_PROFILE1-3`; in post/, `EXAMPLE_POST1-3` (CAMB reweighting
+  of the EMUL2 chains). Configuration 3 samples w0waCDM dark energy;
+  configurations 1-2 fix w = -1.
 - interface/: `interface.cpp`, the compiled stub
   `cosmolike_roman_fourier_interface.py` and one wrappers module
   `cosmolike_roman_fourier_notebook_wrappers.py` — never a third wrapper file.

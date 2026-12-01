@@ -115,6 +115,11 @@ and
         mpirun -n 4 --oversubscribe \
           cobaya-run ./projects/roman_fourier/mcmc/EXAMPLE_MCMC2.yaml -f
 
+Replace `EXAMPLE_EVALUATE1.yaml` (cosmic shear) with `EXAMPLE_EVALUATE2.yaml`
+(3x2pt) or `EXAMPLE_EVALUATE3.yaml` (3x2pt with $w_0 w_a$CDM dark energy) for
+the other fixed evaluations. `mcmc/EXAMPLE_MCMC3.yaml` is the $w_0 w_a$CDM
+MCMC; there is no `EXAMPLE_MCMC1.yaml`.
+
 
 # Baryonic feedback on EXAMPLE_EVALUATE1 <a name="roman_fourier_baryonic_feedback"></a>
 
@@ -242,12 +247,15 @@ BLAS limits before importing numerical libraries.
 
 Configuration **1** uses `roman_fourier.cosmic_shear`, NLA, and `roman_example.dataset`.
 Configuration **2** uses `roman_fourier.combo_3x2pt`, NLA, and `roman_example.dataset`.
-Configuration **3** is configuration 2 with `w` and `w0pwa` sampled (w0wa dark energy).
+Both fix the dark energy at $\Lambda$CDM ($w = -1$). Configuration **3** is
+configuration 2 with $w_0 w_a$CDM dark energy: it samples `w` ($w_0$, the
+equation of state today) and `w0pwa` ($w_0 + w_a$, its early-time limit),
+and derives `wa`.
 
-The minimization, profile and Nautilus scripts read the corresponding
-`EXAMPLE_EMUL2_EVALUATE1.yaml`, `2.yaml` or `3.yaml`; `--input` selects another evaluate
-YAML. They require `cocoa_hybrid_sampling.py` from the matching shared core
-revision. They do not maintain separate embedded cosmologies. `--check` evaluates
+The minimization (`min/`), profile (`prof/`) and Nautilus (`mcmc/`) scripts read
+the corresponding root-level `EXAMPLE_EMUL2_EVALUATE1.yaml`, `2.yaml` or
+`3.yaml`; `--input` selects another evaluate YAML. They require
+`cocoa_hybrid_sampling.py` from the matching shared core revision. They do not maintain separate embedded cosmologies. `--check` evaluates
 the specified fiducial and prints the sampled parameter order without sampling.
 Use an unused `--outroot` for a new run. Nautilus can continue a matching
 unfinished checkpoint at the same prefix with `--resume`.
@@ -308,6 +316,26 @@ export CUDA_VISIBLE_DEVICES=""
 
       mpirun -n 1 --oversubscribe \
         cobaya-run ./projects/roman_fourier/post/EXAMPLE_POST1.yaml
+
+Post-processing recomputes each saved sample with CAMB at the
+`EXAMPLE_EVALUATE<n>.yaml` settings, multiplies its weight by the ratio of
+the new to the old posterior, and writes the reweighted rows beside the
+chain with the suffix `.post.camb`. The chain must be finished, and the
+source chain's priors (the emulator caps and the amplitude cut) stay in
+force. Replace 1 with 2 or 3 to select the configuration.
+
+This step is required for the EMUL2 chains of this project: at the survey's
+signal-to-noise of 1110, the emulator's P(k) error shifts the 3x2pt
+$\chi^2$ by 0.57 at the fiducial, above the 0.2 accuracy rule. The shift
+grows away from the fiducial, so reweighted weights far from it can round
+to zero; check the "Effective number of weighted samples" line of the post
+log.
+
+To reweight a Nautilus run instead, edit the `output:` key of the post YAML
+to the Nautilus prefix (`chains/EXAMPLE_EMUL2_NAUTILUS<n>`, or the run's
+`--outroot`). Do not pass `--output` to `cobaya-run`: that option only sets
+where the reweighted rows are written, while the chain that is read is
+always the one named by the post YAML's top-level `output:` key.
 
 
 ### Minimization, profiles and Nautilus
@@ -447,7 +475,9 @@ with `converged: false` are saved. Its prior transform uses
 Cobaya's one-dimensional prior distributions; external prior factors enter
 once as additional log weight. Evidence with unnormalized external priors
 has that normalization limitation. These examples do not certify emulator
-accuracy or posterior convergence.
+accuracy or posterior convergence. Reweight a finished Nautilus chain with
+the same `post/` YAMLs: edit the post YAML's `output:` key to the Nautilus
+prefix (Step four of the Cobaya MCMC section).
 
 ### MPI across nodes <a name="mpi_across_nodes"></a>
 
