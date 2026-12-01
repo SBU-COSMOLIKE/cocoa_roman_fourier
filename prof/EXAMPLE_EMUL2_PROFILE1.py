@@ -1,4 +1,4 @@
-"""Minimize -2 log posterior for hybrid configuration 1 (cosmic shear).
+"""Profile one sampled parameter for hybrid configuration 1 (cosmic shear).
 
 A hybrid example takes the background expansion and the matter power
 spectra from trained neural-network emulators instead of a Boltzmann code
@@ -11,11 +11,14 @@ This file only starts the shared driver, run() in
 external_modules/code/cosmolike_core/cocoa_hybrid_sampling.py, whose
 docstring lists every option. The driver reads the evaluate YAML (--input
 selects another) and evaluates its sampler.evaluate.override point first.
-It then searches for the smallest -2 log posterior = -2 (log prior + log
-likelihood), starting from that point, with an annealed emcee ensemble: a
-cloud of points (walkers) explored at decreasing temperatures, so the late
-stages behave like a hill climber. --nstw sets the steps per walker in
-each temperature stage.
+It then fixes one sampled parameter (by name, e.g. --profile ns) at each grid
+value around a saved minimum (--minfile, the
+JSON result of min/EXAMPLE_EMUL2_MINIMIZE1.py with the same YAML) and repeats
+the annealed emcee minimization over the other parameters. The minimized
+-2 log posterior against the fixed value is a profile of the posterior;
+priors are included, so it is not a pure likelihood profile. --factor sets
+the half-width of the grid in proposal standard deviations and --numpts
+its number of values.
 
 Results go to projects/roman_fourier/chains/; the driver refuses to
 overwrite an existing result, so each run needs a new --outroot.
@@ -23,7 +26,7 @@ overwrite an existing result, so each run needs a new --outroot.
 From the Cocoa/ folder with Cocoa activated, this command evaluates the
 fiducial point and prints the sampled-parameter order without sampling:
 
-    python ./projects/roman_fourier/EXAMPLE_EMUL2_MINIMIZE1.py --check
+    python ./projects/roman_fourier/prof/EXAMPLE_EMUL2_PROFILE1.py --check
 
 The project README gives the MPI commands: mpirun -n 2 ... starts two
 cooperating copies of this script (MPI ranks); one coordinates and the
@@ -33,9 +36,11 @@ others evaluate the model.
 from pathlib import Path
 import sys
 
-# project is this file's folder (projects/roman_fourier); parents[1] climbs
-# two folders up to Cocoa/, which holds the shared core.
-project = Path(__file__).resolve().parent
+# project = the roman_fourier folder: resolve() makes the path of this
+# file absolute, and parents[1] climbs two folders (parents[0] is prof/,
+# parents[1] is roman_fourier/); project.parents[1], two levels up, is
+# the Cocoa/ folder, which holds the shared core.
+project = Path(__file__).resolve().parents[1]
 core = project.parents[1]/"external_modules/code/cosmolike_core"
 # insert(0, ...) puts the core first on Python's module search path, so the
 # import below finds cocoa_hybrid_sampling there. Nothing numerical may be
@@ -49,4 +54,4 @@ from cocoa_hybrid_sampling import run
 # __name__ is "__main__" only when this file runs as a script (on every MPI
 # rank), not when another module imports it.
 if __name__ == "__main__":
-    run(mode="minimize", project=project, example=1)
+    run(mode="profile", project=project, example=1)

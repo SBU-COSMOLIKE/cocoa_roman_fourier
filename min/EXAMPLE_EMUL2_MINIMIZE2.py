@@ -1,4 +1,4 @@
-"""Sample hybrid configuration 2 (3x2pt) with the Nautilus nested sampler.
+"""Minimize -2 log posterior for hybrid configuration 2 (3x2pt).
 
 A hybrid example takes the background expansion and the matter power
 spectra from trained neural-network emulators instead of a Boltzmann code
@@ -12,13 +12,11 @@ This file only starts the shared driver, run() in
 external_modules/code/cosmolike_core/cocoa_hybrid_sampling.py, whose
 docstring lists every option. The driver reads the evaluate YAML (--input
 selects another) and evaluates its sampler.evaluate.override point first.
-It then runs nested sampling with the Nautilus package: a set of live
-points shrinks from the full prior toward high likelihood, which yields
-weighted posterior samples (GetDist-compatible rows), the Bayesian
-evidence (the integral of likelihood times prior, used to compare models)
-and a JSON convergence record. --nlive sets the number of live points,
---neff the target effective sample size and --maxfeval the evaluation
-budget; reaching --maxfeval is not convergence.
+It then searches for the smallest -2 log posterior = -2 (log prior + log
+likelihood), starting from that point, with an annealed emcee ensemble: a
+cloud of points (walkers) explored at decreasing temperatures, so the late
+stages behave like a hill climber. --nstw sets the steps per walker in
+each temperature stage.
 
 Results go to projects/roman_fourier/chains/; the driver refuses to
 overwrite an existing result, so each run needs a new --outroot.
@@ -26,7 +24,7 @@ overwrite an existing result, so each run needs a new --outroot.
 From the Cocoa/ folder with Cocoa activated, this command evaluates the
 fiducial point and prints the sampled-parameter order without sampling:
 
-    python ./projects/roman_fourier/EXAMPLE_EMUL2_NAUTILUS2.py --check
+    python ./projects/roman_fourier/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 
 The project README gives the MPI commands: mpirun -n 2 ... starts two
 cooperating copies of this script (MPI ranks); one coordinates and the
@@ -36,9 +34,11 @@ others evaluate the model.
 from pathlib import Path
 import sys
 
-# project is this file's folder (projects/roman_fourier); parents[1] climbs
-# two folders up to Cocoa/, which holds the shared core.
-project = Path(__file__).resolve().parent
+# project = the roman_fourier folder: resolve() makes the path of this
+# file absolute, and parents[1] climbs two folders (parents[0] is min/,
+# parents[1] is roman_fourier/); project.parents[1], two levels up, is
+# the Cocoa/ folder, which holds the shared core.
+project = Path(__file__).resolve().parents[1]
 core = project.parents[1]/"external_modules/code/cosmolike_core"
 # insert(0, ...) puts the core first on Python's module search path, so the
 # import below finds cocoa_hybrid_sampling there. Nothing numerical may be
@@ -52,4 +52,4 @@ from cocoa_hybrid_sampling import run
 # __name__ is "__main__" only when this file runs as a script (on every MPI
 # rank), not when another module imports it.
 if __name__ == "__main__":
-    run(mode="nautilus", project=project, example=2)
+    run(mode="minimize", project=project, example=2)
