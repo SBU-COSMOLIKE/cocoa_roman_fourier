@@ -8,7 +8,7 @@ likelihood:
     path: ./external_modules/data/roman_fourier
     data_file: roman_example.dataset # this assumes lens = source
     print_datavector: False
-    print_datavector_file: "./projects/roman_real/chains/theory.modelvector"
+    print_datavector_file: "./projects/roman_fourier/chains/roman_fourier_theory.modelvector"
     accuracyboost: 2.0
     integration_accuracy: 0
     kmax_boltzmann: 10.0
@@ -742,4 +742,4 @@ sampler:
       # eta_bcemu25: 0.10
       # deta_bcemu25: 0.22
       # Nstar_bcemu25: 0.028
-output: ./projects/roman_fourier/chains/EXAMPLE_EVALUATE2
+output: ./projects/roman_fourier/chains/EXAMPLE_EVALUATE1

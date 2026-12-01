@@ -37,7 +37,7 @@ params:
       loc: 2.1
       scale: 0.2
     proposal: 0.2
-    latex: 10^9 A_\mathrm{s})
+    latex: 10^9 A_\mathrm{s}
     drop: true
     renames: A
   ns:
@@ -563,7 +563,7 @@ sampler:
     blocking:
     - [1,
         [
-          As_1e9, ns, H0, omegab, omegam, mnu
+          As_1e9, ns, H0, omegab, omegam
         ]
       ]
     - [8,
@@ -595,4 +595,4 @@ sampler:
     # ---------------------------------------------------------------------
     # ---------------------------------------------------------------------
     # ---------------------------------------------------------------------
-output: ./projects/roman_fourier/chains/example1
+output: ./projects/roman_fourier/chains/EXAMPLE_MCMC2
