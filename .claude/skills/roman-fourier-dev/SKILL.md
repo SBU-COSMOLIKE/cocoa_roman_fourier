@@ -1,46 +1,60 @@
 ---
 name: roman-fourier-dev
 description: >-
-  Maintain the Roman Fourier-space forecast in Cocoa. Use for emulator accuracy, cheap FoM
-  checks and numerical convergence in Cocoa/projects/roman_fourier.
+  Use for any work in Cocoa/projects/roman_fourier: likelihoods, yamls,
+  notebooks, tests, scripts, READMEs, emulators and FoM checks. Roman Space
+  Telescope 3x2pt forecast in Fourier space.
 ---
 
-# Roman Fourier
+# Roman Fourier (roman_fourier)
 
-## Emulator accuracy and cheap FoM tests
+Synthetic Roman 3x2pt forecast in Fourier space: tomographic $C_\ell$ for
+cosmic shear, galaxy-galaxy lensing and galaxy clustering, read through
+`roman_fourier_M1_GGL0.05.dataset`. The [README](../../../README.md) covers
+running the project, baryonic feedback, hybrid emulators, tests, covariances
+and notebooks.
 
-Follow Cocoa's [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate).
+## Files an agent needs
 
-- EMUL2 must never calculate with CAMB, including distances, acoustic-scale
-  conversion or derived sigma8/S8. Use the existing emulators and verify
-  resolved providers and nested backends for MCMC, Nautilus, minimization,
-  profile and EMUL2 accuracy candidates. Plain CAMB references, evaluations
-  and postprocessing remain separate. A matter-only comparison that retains
-  CAMB elsewhere does not validate an EMUL2 pipeline.
-- Evaluate each candidate on the saved benchmark configuration, mask,
-  covariance, nuisance values, and fixed 50 broad and 25 focused points.
-  Reuse the saved approximate nuisance-marginalized Fisher reference.
-  Check file readability and dimensions. Keep source hashes, automatic
-  invalidation, and reference rebuilds outside the benchmark. Use ordinary
-  MCMC/chi-squared settings for both predictions. Verify the effective
-  CAMB `AccuracyBoost`, `k_per_logint` and native settings after overrides.
-  Score `delta_d.T @ C_inverse @ delta_d` with
-  `delta_d = d_emulator - d_CAMB` on the retained rows. Use the shared plot
-  with a distinct failure marker. Evaluate all valid points even when the
-  contours are approximate.
-- For the cheap FoM test, compute one full set of derivatives at the
-  project's default accuracy, including its non-Limber tolerances.
-  Marginalize nuisance parameters with the shared Fisher machinery.
-  Use a fixed relative step of 2.5% and documented absolute steps at zero.
-  The shared LSST Y1 × DESI noise estimate uses higher accuracy only for
-  the selected sensitive columns. Do not compute the remaining columns
-  afterward. Mark their corrections as unknown. For nuisance-only columns,
-  reuse theory through shared batching while refreshing the native vector.
-  Record the estimated shift and selected columns. Full refinements and
-  half-step checks belong to separate publication or convergence studies.
-- For the laptop benchmark schedule, run one project at a time with two MPI
-  ranks, four native OpenMP threads per rank and one BLAS thread. Verify
-  effective settings and the native thread count after initialization.
-  Time the benchmark and FoM test separately, recording wall time,
-  evaluation counts and fresh versus reused predictions. Keep drivers thin
-  and reuse the shared calculation and plotting functions.
+- likelihood/: `_cosmolike_prototype_base.py` plus three combos
+  (`cosmic_shear`, `combo_2x2pt`, `combo_3x2pt`), each a .py + .yaml pair,
+  with `params_lens.yaml` and `params_source.yaml`. The yaml headers document
+  every accuracy key with its measured convergence.
+- EXAMPLE families at the project root: `EXAMPLE_EVALUATE1-2` (1 with a
+  notebook), `EXAMPLE_EVALUATE_COVARIANCE.*`, `EXAMPLE_MCMC2` and
+  `EXAMPLE_EMUL2_*` (hybrid).
+- interface/: `interface.cpp`, the compiled stub
+  `cosmolike_roman_fourier_interface.py` and one wrappers module
+  `cosmolike_roman_fourier_notebook_wrappers.py` — never a third wrapper file.
+- [tests/README.md](../../../tests/README.md) routes the sectors: data_vector/
+  (reads only the pinned `frozen/` snapshot plus `manifest_sha256.json`),
+  covariance/ (needs the covariance build) and the optional studies/. Run
+  sectors in separate Python invocations, one project at a time.
+- [covariance/README.md](../../../covariance/README.md) and
+  `covariance/compute_covariance.py` build the forecast covariance.
+- Data-vector notebooks live in `notebooks/`, not at the project root
+  (README); the covariance notebook stays at the root.
+
+## Differences from lsst_y1, with their reasons
+
+- Fourier data vector: no real-space Legendre sums, and no `combo_xi_gg` or
+  `combo_xi_ggl` splits.
+- `accuracyboost: 2.0` with `pk_z_refinement: 2`: the z nodes of the P(k)
+  tables need 4x the boost-1 nodes (3x2pt chi2 moves by 0.25, 0.030, 0.002
+  from 1x to 2x, 4x, 8x nodes), and the C-FAST-PT tables need boost 2 to keep
+  the cfastpt-vs-FAST-PT check inside the 0.2 band (combo yaml headers; do
+  not lower them — README "Minimum accuracy parameters").
+- `nonlimber_accuracyboost: 4.0` and `nonlimber_zmax: 5.0`: the highest bin's
+  n(z) ends at z = 3.99, between boost-1 radial nodes, where its non-Limber
+  C_gs correction is off by up to 50% (combo yaml headers,
+  tests/data_vector/README.md).
+
+## Shared guidance
+
+- Emulator accuracy and cheap FoM tests follow Cocoa's
+  [emulator accuracy and cheap FoM guidance](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#emulator-accuracy-and-cheap-fom-tests-keep-their-purposes-separate);
+  the benchmark and FoM recipes live only there.
+- Check every change against the
+  [golden rules](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#golden-rules-check-every-change-against-these).
+- C, interface and performance work follows the core
+  [cosmolike-dev skill](../../../../../external_modules/code/cosmolike_core/.claude/skills/cosmolike-dev/SKILL.md).
