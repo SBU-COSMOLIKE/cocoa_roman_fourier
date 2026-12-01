@@ -76,7 +76,7 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
     # H0 in km/s/Mpc, As_1e9 = 10^9 A_s, w0pwa = w0 + wa and mnu in eV (zero:
     # the covariance halo model requires massless neutrinos). The other keys
     # are CAMB numerical settings (kmax in 1/Mpc) and the nonlinear model
-    # (non_linear_emul 2 = CAMB's halofit, Takahashi version).
+    # (non_linear_emul 2 = CAMB's nonlinear model, here HMcode 2020).
     settings = {
         "cosmology": {
             "omegam": 0.3,
@@ -94,7 +94,7 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
             "k_per_logint": 20,
             "non_linear_emul": 2,
             "lens_potential_accuracy": 1.0,
-            "halofit_version": "takahashi",
+            "halofit_version": "mead2020",
         },
 
         # The n(z) files give the shape of each redshift distribution; lenses
