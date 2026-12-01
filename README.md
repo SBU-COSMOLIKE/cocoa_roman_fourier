@@ -238,6 +238,7 @@ BLAS limits before importing numerical libraries.
 | Annealed minimization | [EXAMPLE_EMUL2_MINIMIZE1.py](min/EXAMPLE_EMUL2_MINIMIZE1.py) | [EXAMPLE_EMUL2_MINIMIZE2.py](min/EXAMPLE_EMUL2_MINIMIZE2.py) | [EXAMPLE_EMUL2_MINIMIZE3.py](min/EXAMPLE_EMUL2_MINIMIZE3.py) |
 | Parameter profile | [EXAMPLE_EMUL2_PROFILE1.py](prof/EXAMPLE_EMUL2_PROFILE1.py) | [EXAMPLE_EMUL2_PROFILE2.py](prof/EXAMPLE_EMUL2_PROFILE2.py) | [EXAMPLE_EMUL2_PROFILE3.py](prof/EXAMPLE_EMUL2_PROFILE3.py) |
 | Nautilus sampling | [EXAMPLE_EMUL2_NAUTILUS1.py](mcmc/EXAMPLE_EMUL2_NAUTILUS1.py) | [EXAMPLE_EMUL2_NAUTILUS2.py](mcmc/EXAMPLE_EMUL2_NAUTILUS2.py) | [EXAMPLE_EMUL2_NAUTILUS3.py](mcmc/EXAMPLE_EMUL2_NAUTILUS3.py) |
+| CAMB reweighting | [EXAMPLE_POST1.yaml](post/EXAMPLE_POST1.yaml) | [EXAMPLE_POST2.yaml](post/EXAMPLE_POST2.yaml) | [EXAMPLE_POST3.yaml](post/EXAMPLE_POST3.yaml) |
 
 Configuration **1** uses `roman_fourier.cosmic_shear`, NLA, and `roman_example.dataset`.
 Configuration **2** uses `roman_fourier.combo_3x2pt`, NLA, and `roman_example.dataset`.
@@ -292,6 +293,21 @@ export CUDA_VISIBLE_DEVICES=""
 
       mpirun -n 4 --oversubscribe \
         cobaya-run ./projects/roman_fourier/mcmc/EXAMPLE_EMUL2_MCMC1.yaml
+
+**Step :four:**: reweight the finished chain with CAMB.
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 1 --oversubscribe \
+        --mca pml ob1 --mca btl vader,tcp,self \
+        --bind-to core:overload-allowed --report-bindings \
+        --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
+        cobaya-run ./projects/roman_fourier/post/EXAMPLE_POST1.yaml
+
+- macOS (arm)
+
+      mpirun -n 1 --oversubscribe \
+        cobaya-run ./projects/roman_fourier/post/EXAMPLE_POST1.yaml
 
 
 ### Minimization, profiles and Nautilus

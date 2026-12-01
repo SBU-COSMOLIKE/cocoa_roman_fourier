@@ -1,0 +1,62 @@
+# Reweight EMUL2 case 2 to CAMB at the CAMB baseline of EXAMPLE_EVALUATE2.yaml.
+# For Nautilus, set output to ./projects/roman_fourier/chains/EXAMPLE_EMUL2_NAUTILUS2.
+output: ./projects/roman_fourier/chains/EXAMPLE_EMUL2_MCMC2
+timing: true
+stop_at_error: false
+post:
+  suffix: camb
+  remove:
+    theory:
+    - emulrdrag
+    - emulbaosn
+    - emulmps
+    likelihood:
+    - roman_fourier.combo_3x2pt
+  add:
+    theory:
+      camb:
+        path: ./external_modules/code/CAMB
+        stop_at_error: false
+        use_renames: true
+        extra_args:
+          halofit_version: mead2020
+          AccuracyBoost: 1.1
+          lens_potential_accuracy: 1.0
+          num_massive_neutrinos: 1
+          nnu: 3.046
+          standard_neutrino_neff: 3.046
+          dark_energy_model: ppf
+          accurate_massive_neutrino_transfers: false
+          k_per_logint: 15
+          kmax: 10.0
+    likelihood:
+      roman_fourier.combo_3x2pt:
+        use_emulator: 0
+        path: ./external_modules/data/roman_fourier
+        data_file: roman_example.dataset
+        accuracyboost: 2.0
+        integration_accuracy: 0
+        kmax_boltzmann: 10.0
+        non_linear_emul: 2
+        IA_model: 0
+        IA_code: 0
+        IA_redshift_evolution: 3
+        debug: false
+        create_baryon_pca: false
+        baryon_pca_select_sims: antilles-2-99/antilles-101-378/antilles-380-400
+        filename_baryon_pca: ./projects/roman_fourier/chains/pca.txt
+    params:
+      tau:
+        value: 0.0697186
+        latex: \tau_\mathrm{reio}
+      sigma8:
+        latex: \sigma_8
+      s8h5:
+        derived: 'lambda sigma8, H0: sigma8*(H0*1e-2)**(-0.5)'
+        latex: \sigma_8/h^{0.5}
+      s8omegamp5:
+        derived: 'lambda sigma8, omegam: sigma8*omegam**0.5'
+        latex: \sigma_8 \Omega_\mathrm{m}^{0.5}
+      s8omegamp25:
+        derived: 'lambda sigma8, omegam: sigma8*omegam**0.25'
+        latex: \sigma_8 \Omega_\mathrm{m}^{0.25}
