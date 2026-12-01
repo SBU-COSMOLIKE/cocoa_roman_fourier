@@ -79,25 +79,10 @@ params:
     proposal: 0.01
     latex: \Omega_\mathrm{m}
   w0pwa:
-    prior:
-      min: -3 # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
-      # Exclusive w0 + wa < -0.4 in Cobaya's float64 prior.
-      max: -0.40000000000000013
-    ref:
-      dist: norm
-      loc: -0.99
-      scale: 0.05
-    proposal: 0.05
+    value: -1.0
     latex: w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}
   w:
-    prior:
-      min: -1.9999999999999998
-      max: -0.01
-    ref:
-      dist: norm
-      loc: -0.99
-      scale: 0.05
-    proposal: 0.05
+    value: -1.0
     latex: w_{0,\mathrm{DE}}
   wa:
     value: 'lambda w0pwa, w: w0pwa - w'
@@ -320,34 +305,13 @@ params:
       scale: 0.5
     proposal: 0.5
   roman_A2_1:
-    prior:
-      min: -5
-      max:  5
-    ref:
-      dist: norm
-      loc: -1.36
-      scale: 0.5
-    proposal: 0.5
+    value: 0.0
     latex: A_\mathrm{2-IA,Roman}^1
   roman_A2_2:
-    prior:
-      min: -5
-      max:  5
-    ref:
-      dist: norm
-      loc: -2.5
-      scale: 0.5
-    proposal: 0.5
+    value: 0.0
     latex: A_\mathrm{2-IA,Roman}^2
   roman_BTA_1:
-    prior:
-      min: 0
-      max: 2
-    ref:
-      dist: norm
-      loc: 1
-      scale: 0.15
-    proposal: 0.1
+    value: 0.0
     latex: A_\mathrm{BTA-IA,Roman}^1
 theory:
   emulrdrag:
@@ -406,8 +370,6 @@ sampler:
       H0: 67.4602
       omegab: 0.0495765
       omegam: 0.308378
-      w0pwa: -0.960358
-      w: -1.01419
       roman_DZ_S1: 0.000504143
       roman_DZ_S2: -0.00183511
       roman_DZ_S3: -0.00120915
@@ -426,7 +388,4 @@ sampler:
       roman_M8: 0.00721823
       roman_A1_1: 0.967727
       roman_A1_2: -1.20298
-      roman_A2_1: -1.14824
-      roman_A2_2: -2.97606
-      roman_BTA_1: 1.20582
 output: ./projects/roman_real/chains/EXAMPLE_EMUL2_EVALUATE1

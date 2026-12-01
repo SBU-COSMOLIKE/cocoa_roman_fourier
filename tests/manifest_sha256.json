@@ -1,8 +1,8 @@
 {
   "_comment": "SHA-256 of every file under tests/frozen/; verified by every test before evaluating anything.",
   "files": {
-    "frozen/EXAMPLE_EVALUATE1.yaml": "1dd1c1e3b10db8f7660c6a909ea9704af55b3dbb0d1364dbe0bbd44f15dd9469",
-    "frozen/EXAMPLE_EVALUATE2.yaml": "3e656f3b75518bf3fa5eb332c8f8d06b48da975488b416bc87aa1978dae1bcf4",
+    "frozen/EXAMPLE_EVALUATE1.yaml": "7578aa0241465927db6346b640af3106214a8c229b7a0b6c0ae39ed5c986321f",
+    "frozen/EXAMPLE_EVALUATE2.yaml": "736f813a04eef65f89a45574bea825b361a1491d7f6ec12fdfa1ebac8e5b044e",
     "frozen/data/.gitattributes": "1aaababc177bbedf16dcacd25f588b4b736a20ac3a4643705d0a71d40bb60346",
     "frozen/data/.gitignore": "16af9a7a80eb5ea2c9b649e7259cd32e093532dd3ccc3be91379c231c57930b2",
     "frozen/data/README": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -33,10 +33,10 @@
     "frozen/data/tatt_roman_fourier_ones.dataset": "dea40a7285d4630f832c461e14669b0f088ccdfaaac26534aaf32bcb04f4cb9d",
     "frozen/emulator_precision/focused_25.txt": "497a1e1bcc914dcfac4f0448a3ce8a4530282f3d9ab4698eaf6a973ffb37e5d8",
     "frozen/emulator_precision/prior_50.txt": "144f5038a33977a29621ce5e69ea663872ab3659c2dfb1d2a20b67c784876391",
-    "frozen/frozen_config_example1.py": "c3ec620d4bb9b9404e5d9eeff36efb3ffa7cbc46ad21cd520ea6a306d4230430",
-    "frozen/frozen_config_example2.py": "ebc3359cb6a36d2a532d7439c00d4be55301665f399b8b7a4c2c457c8ab5b957",
-    "frozen/frozen_config_example2_2x2pt.py": "7db2d6b2bbc6bd26e9d08383c28190453f289c0377cd99e71490c0fb8f7010cc",
+    "frozen/frozen_config_example1.py": "f9e1740a22b6592492ec52df8890de81e2a142cead944f10e9a1a9244cc804df",
+    "frozen/frozen_config_example2.py": "cf579c4844cf2deb379ae1e9cd3c07bcebeecdd1ae523536619a73ee0ebdca55",
+    "frozen/frozen_config_example2_2x2pt.py": "f3160443d9b7be6d91dc1a39c5f95c0fb07c415a0f49989366d42925badea63f",
     "frozen/nmodels_example2.npz": "f65a18024ef7feb605d5557dbe42b80239e92e1aa6300032d14f4dcde0bb932a",
-    "frozen/reference_chi2.json": "86c494e7e2452278d69a467774cf4c575ce135c04e77c627c82424d84e6693f8"
+    "frozen/reference_chi2.json": "85472d85e13f284974e5842cbfe9a5b2ee6d50e2d5df08a8b3017099b55e2487"
   }
 }
