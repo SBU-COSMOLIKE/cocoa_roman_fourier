@@ -33,6 +33,7 @@ what it measured.
     4. [The Halofit vs EE2 checks](#halofit_ee2)
     5. [The EE2 race test](#ee2_race)
     6. [Accuracy checks](#accuracy_checks)
+        1. [Why these accuracy defaults?](#accuracy_defaults)
     7. [N-random-models accuracy check](#nmodels_check)
         1. [Measured N-random-models results](#nmodels_results)
         2. [Running the N-random-models check](#nmodels_running)
@@ -357,9 +358,8 @@ default at a lower cost; the TATT tables are what need the boost. The
 CAMB request grid stays at 140 redshifts (under CAMB's 256-node cap), so
 only the cosmolike tables pay.
 
-The project tag v5.01 shipped `accuracyboost: 1` with
-`pk_z_refinement: 4`, which fails the TATT checks above; the default
-returned to `accuracyboost: 2` on 2026-10-01.
+`accuracyboost: 1` with `pk_z_refinement: 4` fails the TATT checks
+above.
 
 > [!Warning]
 > Do not lower these settings to save computing time: with fewer than 4
@@ -455,6 +455,8 @@ respectively. [Saved 3×2pt NLA contours](../fisher_reference/3x2pt/contours.jso
 Run from the activated `Cocoa/` directory with the thread settings in
 [Running the tests](#run_tests).
 
+**Compare with the saved vectors**
+
 **Step :one:** Compare the ordinary predictions with the saved vectors.
 
 ```bash
@@ -465,6 +467,8 @@ The run prints where it wrote the figure and its plotted values.
 `COCOA_ACCURACY_NMODELS_FIGURES` can set that directory.
 
 To refresh the pushed reference, use the same environment.
+
+**Refresh the saved vectors**
 
 **Step :one:** Recompute and save the 50 pushed predictions.
 
@@ -529,10 +533,10 @@ Galaxy-galaxy lensing (the test pins $\Delta\chi^2 = 1.2376$ to 5%):
   power-spectrum tables were doubled (`pk_z_refinement: 2` on top of
   `accuracyboost: 2`).
 
-On 2026-09-28 the galaxy-galaxy lensing default switched from Limber
-to the exact projection: the measured $\Delta\chi^2$ was judged too
-large to absorb. The shipped data vector was regenerated with the
-non-Limber default and the frozen references were refrozen from it.
+The galaxy-galaxy lensing default is the exact projection: the
+measured $\Delta\chi^2$ is too large to absorb. The shipped data vector
+was generated with the non-Limber default and the stored references
+under `frozen/` were made from it.
 
 Galaxy clustering (the test pins $\Delta\chi^2 = 3.4764$ to 5%):
 
@@ -541,13 +545,11 @@ Galaxy clustering (the test pins $\Delta\chi^2 = 3.4764$ to 5%):
 - The largest contributions (measured 2026-10-01) are lens bins 5, 6,
   4, 3 with 1.04, 0.90, 0.82, 0.49 (each bin's block alone).
 
-On 2026-10-01 the clustering default switched from Limber to the exact
-projection: the measured $\Delta\chi^2$ (3.34 on 2026-09-28) exceeds
-the 1.30 that switched galaxy-galaxy lensing, and clustering had
-stayed Limber only because the key preserved the old behavior when it
-was introduced. The shipped data vector was regenerated with the
-non-Limber default (and `accuracyboost: 2` with `pk_z_refinement: 2`)
-and the frozen references were refrozen from it.
+The clustering default is the exact projection: the measured
+$\Delta\chi^2$ exceeds the one of galaxy-galaxy lensing. The shipped
+data vector was generated with the non-Limber default (and
+`accuracyboost: 2` with `pk_z_refinement: 2`) and the stored references
+under `frozen/` were made from it.
 
 ### The sector-ladder cache check (`test_cache_consistency.py`) <a name="cache_ladder"></a>
 
