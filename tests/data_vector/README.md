@@ -27,20 +27,34 @@ what it measured.
 
 1. [Running the tests](#run_tests)
 2. [The tests](#the_tests)
-    1. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-    2. [The Halofit vs EE2 checks](#halofit_ee2)
-    3. [The EE2 race test](#ee2_race)
-    4. [Accuracy checks](#accuracy_checks)
-    5. [N-random-models accuracy check](#nmodels_check)
-    6. [Baryonic feedback checks](#baryon_checks)
-    7. [The photo-z convention checks](#photoz_conventions)
-    8. [The non-Limber checks](#nonlimber_checks)
-    9. [The sector-ladder cache check](#cache_ladder)
-    10. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
-    11. [The non-Limber radial grid](#nonlimber_grid)
+    1. [Unnumbered checks](#unnumbered_checks)
+    2. [CAMB settings of the checks](#camb_baseline)
+    3. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+    4. [The Halofit vs EE2 checks](#halofit_ee2)
+    5. [The EE2 race test](#ee2_race)
+    6. [Accuracy checks](#accuracy_checks)
+    7. [N-random-models accuracy check](#nmodels_check)
+        1. [Measured N-random-models results](#nmodels_results)
+        2. [Running the N-random-models check](#nmodels_running)
+    8. [Baryonic feedback checks](#baryon_checks)
+    9. [The photo-z convention checks](#photoz_conventions)
+    10. [The non-Limber checks](#nonlimber_checks)
+    11. [The sector-ladder cache check](#cache_ladder)
+    12. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+        1. [The tests and the measured stencil noise](#nonlimber_tolerance_tests)
+    13. [The non-Limber radial grid](#nonlimber_grid)
 3. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-    1. [Regenerating the saved reference](#fisher_reference_regeneration)
+    1. [Emulator training range](#emulator_training_range)
+    2. [Saved comparison figures](#emulator_figures)
+    3. [Full 3×2pt](#emulator_3x2pt)
+    4. [Running E5 and the MPI comparison](#emulator_running)
+    5. [Regenerating the saved reference](#fisher_reference_regeneration)
 4. [FoM convergence](#fom-convergence)
+    1. [Measured FoM changes along the ladder](#fom_ladder_results)
+    2. [What the FoM measures](#fom_definition)
+    3. [Why one full Fisher calculation is enough for this estimate](#fom_noise_model)
+    4. [Quick screen](#fom_quick_screen)
+    5. [Running the FoM checks](#fom_running)
 5. [Appendix](#appendix)
     1. [FAQ: What does this project's snapshot hold?](#frozen_copy)
     2. [FAQ: How can maintainers refresh the snapshot?](#refreeze)
@@ -112,6 +126,8 @@ Tests 9 and 10 are not used: the numbering follows the shared
 convention, where they are the frozen FAST-PT reference checks
 this project does not ship.
 
+### Unnumbered checks <a name="unnumbered_checks"></a>
+
 A quick unnumbered check guards the setup rather than a number:
 `TestAccuracyBoundaries` in `test_accuracy.py` runs the native initializer
 with valid and invalid `integration_accuracy` levels, in a separate
@@ -154,7 +170,7 @@ Further unnumbered checks run with the same command:
   the earlier data vector bit for bit. Galaxy-galaxy lensing is checked
   in Limber and in the FKEM non-Limber split.
 
-**CAMB settings of the checks** <a name="camb_baseline"></a>
+### CAMB settings of the checks <a name="camb_baseline"></a>
 
 The frozen configurations, the accuracy checks A0-A6, the two
 hybrid-emulator benchmarks and the default tier of the FoM convergence
@@ -412,10 +428,13 @@ CosmoLike requests power to `kmax_boltzmann × accuracyboost`.
 pushed predictions and the masked precision. Each test run evaluates
 the ordinary predictions and reads that saved file.
 
-Pending (regeneration): the counts and the figure below were measured
-with the earlier ordinary side (NLA with CAMB `AccuracyBoost: 1.05`,
-`k_per_logint: 10` and `kmax: 10`), not with the example as its samplers
-run it.
+#### Measured N-random-models results <a name="nmodels_results"></a>
+
+> [!NOTE]
+> Pending (regeneration): the counts and the figure below were measured
+> with the earlier ordinary side (NLA with CAMB `AccuracyBoost: 1.05`,
+> `k_per_logint: 10` and `kmax: 10`), not with the example as its samplers
+> run it.
 
 Of the 50 predictions, 31 met the target. The median Δχ² was 8.3×10⁻²
 and the largest was 1.4×10³ at seed 154.
@@ -430,6 +449,8 @@ saturates at Δχ² = 1.
 The upper-right panel shows the same points in Ωm–10⁹Aₛ. The solid and
 dashed lines show the saved approximate 68% and 95% Fisher contours,
 respectively. [Saved 3×2pt NLA contours](../fisher_reference/3x2pt/contours.json)
+
+#### Running the N-random-models check <a name="nmodels_running"></a>
 
 Run from the activated `Cocoa/` directory with the thread settings in
 [Running the tests](#run_tests).
@@ -581,6 +602,8 @@ makes the highest-bin $C_{gs}$ about 100 times its fiducial value
 while the covariance stays fiducial, so a fraction-of-a-percent error
 scores as many $\sigma$ per band.
 
+#### The tests and the measured stencil noise <a name="nonlimber_tolerance_tests"></a>
+
 `test_nonlimber_tolerance.py` builds the `example2` (3x2pt, NLA,
 Fourier) model once and runs the shared checks of
 `nonlimber_tolerance_suite` (`cosmolike_core/cocoa_testing_suites.py`):
@@ -719,7 +742,7 @@ that posterior importance weights have adequate effective sample size;
 that must be checked on the chain used for reweighting.
 
 <!-- hybrid-emulator figure -->
-**Emulator training range**
+### Emulator training range <a name="emulator_training_range"></a>
 
 | Parameter | Range |
 | --- | --- |
@@ -746,6 +769,8 @@ as not scored; random and focused draws outside them are drawn again.
 The run reuses saved predictions where the point, inputs and settings
 match exactly.
 
+### Saved comparison figures <a name="emulator_figures"></a>
+
 The saved tables intersect this range with the benchmark priors. CAMB uses
 one massive species with $\sum m_\nu=0.06$ eV. Both model routes evaluate
 the same 50 broad points (open symbols) and 25 focused points (filled symbols).
@@ -754,9 +779,10 @@ nuisance-marginalized Fisher regions.
 
 CAMB uses `AccuracyBoost: 1.05`, `k_per_logint: 15` and `kmax: 7.5`.
 
-The figures and counts of this section come from the saved tables, which
+The figures and counts here and in [Full 3×2pt](#emulator_3x2pt) come
+from the saved tables, which
 E5 refuses until they are regenerated (see the NOTE in
-[Running E5 and the MPI comparison](#running-e5-and-the-mpi-comparison));
+[Running E5 and the MPI comparison](#emulator_running));
 their rerun is pending (regeneration).
 
 ![Roman Fourier hybrid-emulator error against CAMB](figures/emulator_precision.png)
@@ -770,7 +796,7 @@ order.
 
 <!-- end hybrid-emulator figure -->
 
-### Full 3×2pt
+### Full 3×2pt <a name="emulator_3x2pt"></a>
 
 The [3×2pt benchmark](../fisher_reference/3x2pt/) uses Evaluate 2's full
 optical selection and fixed nuisance values. Its matched Fisher forecast
@@ -790,9 +816,10 @@ order.
 | --- | --- | --- | --- |
 | 3×2pt | 2/5/5/17 | 0/0/3/22 | 0/0 |
 
-Add `--probe 3x2pt` to the standalone comparison command below.
+Add `--probe 3x2pt` to the standalone comparison command in
+[Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test).
 
-### Running E5 and the MPI comparison
+### Running E5 and the MPI comparison <a name="emulator_running"></a>
 
 E5 reads the saved `benchmark.yaml` in [fisher_reference/](../fisher_reference/).
 The benchmark fixes the likelihood, data selection, sampled parameters,
@@ -934,6 +961,8 @@ parameters puts steps into the finite-difference derivatives
 Fourier-space spectra of this project never take the early exit, so here
 it changes nothing.
 
+### Measured FoM changes along the ladder <a name="fom_ladder_results"></a>
+
 The `--ladder` runs fill the table below. Each run gives three FoM
 targets from one Fisher matrix: $`(w_0,w_a)`$; $`(10^9 A_s,\Omega_m)`$
 with $`w_0,w_a`$ marginalized; and $`(10^9 A_s,\Omega_m)`$ in ΛCDM, with
@@ -950,12 +979,16 @@ step, between the two highest rungs, decides the pass (below 1%).
 
 | Probe | FoM pair | MCMC settings as run (early exit on) → Fisher setting | Examples (early exit off) → Fisher setting | Fisher setting → next rung | Last step |
 | --- | --- | ---: | ---: | ---: | ---: |
-| shear | $`(w_0,w_a)`$ | pending | pending (rerun on the HMCode2020 benchmark) | pending | pending |
-| shear | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | pending | pending (rerun on the HMCode2020 benchmark) | pending | pending |
-| shear | $`(10^9 A_s,\Omega_m)`$, ΛCDM | pending | pending (rerun on the HMCode2020 benchmark) | pending | pending |
-| 3×2pt | $`(w_0,w_a)`$ | pending | pending (rerun on the HMCode2020 benchmark) | pending | pending |
-| 3×2pt | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | pending | pending (rerun on the HMCode2020 benchmark) | pending | pending |
-| 3×2pt | $`(10^9 A_s,\Omega_m)`$, ΛCDM | pending | pending (rerun on the HMCode2020 benchmark) | pending | pending |
+| shear | $`(w_0,w_a)`$ | | | | |
+| shear | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | | | | |
+| shear | $`(10^9 A_s,\Omega_m)`$, ΛCDM | | | | |
+| 3×2pt | $`(w_0,w_a)`$ | | | | |
+| 3×2pt | $`(10^9 A_s,\Omega_m)`$, $`w_0,w_a`$ free | | | | |
+| 3×2pt | $`(10^9 A_s,\Omega_m)`$, ΛCDM | | | | |
+
+> [!NOTE]
+> Every value cell of this table awaits the rerun of the ladders on the
+> HMCode2020 benchmark.
 
 Fisher matrices never use the MCMC example settings as they are: the
 early exit is off for every derivative and the accuracy controls, CAMB
@@ -964,7 +997,7 @@ change the FoM of this project, and how much it moves above the Fisher
 setting, are pending: the ladders ran on a benchmark with Halofit
 (`takahashi`) and are rerun on the HMCode2020 benchmark.
 
-The rest of this section explains the estimate and the commands.
+### What the FoM measures <a name="fom_definition"></a>
 
 The figure of merit (FoM) measures how tightly the forecast constrains
 $`w_0`$ and $`w_a`$ after the nuisance parameters are marginalized. It is
@@ -986,9 +1019,10 @@ parameter values, shortened at prior boundaries. For a zero-centered
 parameter it uses the specified absolute step or one tenth of its
 proposal width.
 
-**Why one full Fisher calculation is enough for this estimate.** Numerical
-noise in a data-vector derivative can look like extra information and
-artificially tighten a forecast. Let $`D`$ contain the derivatives of the
+### Why one full Fisher calculation is enough for this estimate <a name="fom_noise_model"></a>
+
+Numerical noise in a data-vector derivative can look like extra
+information and artificially tighten a forecast. Let $`D`$ contain the derivatives of the
 predicted data vector with respect to all cosmological and nuisance
 parameters. With data covariance $`C`$ and Gaussian-prior precision $`P`$,
 the default calculation gives $`F_0=D^{\mathsf T}C^{-1}D+P`$,
@@ -1029,8 +1063,10 @@ noise-free. This estimates convergence under the diagonal-noise model;
 it does not establish the absolute FoM accuracy. Noise in the other
 derivatives and smooth shifts of any derivative remain unmeasured.
 
-**Quick screen.** Without `--ladder`, the check runs the four settings
-below and passes when the estimated FoM change between the last two
+### Quick screen <a name="fom_quick_screen"></a>
+
+Without `--ladder`, the check runs the four settings below and passes
+when the estimated FoM change between the last two
 (Highest → Highest+1) is below 1%. It keeps the non-Limber radial boost
 at its example value, so it cannot find the Fisher setting for probes
 with galaxy clustering; it is a quick check only. The Fisher setting
@@ -1056,6 +1092,8 @@ block and passes only when every target passes.
 | CAMB `k_per_logint` | 15 | 50 | 75 | 100 |
 
 The default is cosmic shear. Use `--probe 3x2pt` for 3×2pt.
+
+### Running the FoM checks <a name="fom_running"></a>
 
 Run from the main `Cocoa/` directory with the Cocoa environment activated.
 
