@@ -66,7 +66,7 @@ from cosmolike_notebook_utils.covariance.command_line import run_covariance
 # __name__ is "__main__" only when this file runs as a script. The project's
 # native measurement is Fourier bandpowers (default_space); joint=False
 # selects the galaxy/shear layout, not the cluster layout of other projects.
-if __name__ == "__main__":
+if "__main__" == __name__:
     run_covariance(
         interface=ci,
         survey=survey,

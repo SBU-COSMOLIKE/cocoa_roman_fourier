@@ -54,7 +54,7 @@ from cocoa_hybrid_sampling import run
 
 # __name__ is "__main__" only when this file runs as a script (on every MPI
 # rank), not when another module imports it.
-if __name__ == "__main__":
+if "__main__" == __name__:
     run(
         mode="profile",
         project=project,

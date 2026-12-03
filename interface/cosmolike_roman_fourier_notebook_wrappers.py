@@ -266,7 +266,7 @@ def configure(**overrides):
             )
     if "nonlimber_zmax" in overrides:
         endpoint = float(overrides["nonlimber_zmax"])
-        if not np.isfinite(endpoint) or endpoint < 4.0:
+        if not np.isfinite(endpoint) or 4.0 > endpoint:
             raise ValueError(f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
 
     if overrides.get("photoz_histogram_akima", 0) not in (0, 1):
@@ -401,7 +401,7 @@ def init_cosmolike(
         ia_redshift_evolution=int(_CONFIG["IA_redshift_evolution"]),
         ia_code=int(_CONFIG["IA_code"]),
     )
-    if CLprobe is not None and CLprobe != "xi":
+    if CLprobe is not None and "xi" != CLprobe:
         ci.init_bias(bias_model=_CONFIG["bias_model"])
     return ini
 
@@ -927,7 +927,7 @@ def C_gg_tomo(
         baryon_sims=baryon_sims,
         allsims_file=allsims,
     )
-    if limber == 1:
+    if 1 == limber:
         return ci.C_gg_tomo_limber(l=ell)
     return ci.C_gg_tomo(l=ell)
 
@@ -1067,14 +1067,14 @@ def _check_kmax_grid(kmax):
       positive, strictly ascending values (h/Mpc at z = 0).
     """
     kmax = np.asarray(kmax, dtype=float)
-    if kmax.ndim != 1 or len(kmax) < 1:
+    if 1 != kmax.ndim or 1 > len(kmax):
         raise ValueError(
             f"kmax has shape {kmax.shape}: need a non-empty 1D array of "
             "k_max values in h/Mpc at z = 0",
         )
-    if not np.all(np.isfinite(kmax)) or np.any(kmax <= 0):
+    if not np.all(np.isfinite(kmax)) or np.any(0 >= kmax):
         raise ValueError(f"kmax = {kmax}: every k_max must be finite and > 0 (h/Mpc)")
-    if np.any(np.diff(kmax) <= 0):
+    if np.any(0 >= np.diff(kmax)):
         raise ValueError(
             f"kmax = {kmax}: the values must be strictly ascending; sort "
             "the grid (np.sort) and drop duplicates",
@@ -1309,7 +1309,7 @@ def C_gg_kwindow_white_noise(kmax):
       ValueError for kmax <= 0 (the compiled interface would stop the
       process).
     """
-    if not (kmax > 0):
+    if not (0 < kmax):
         raise ValueError(f"kmax = {kmax}: must be > 0 (h/Mpc at z = 0)")
     (autos, pairs) = ci.C_gg_kwindow_white_noise(kmax=float(kmax))
     return (np.array(autos, dtype=float), np.array(pairs, dtype=float))
