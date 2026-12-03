@@ -262,12 +262,12 @@ def configure(**overrides):
         if name not in _CONFIG:
             raise KeyError(
                 f"configure() got unknown option '{name}'; valid options: "
-                + ", ".join(sorted(_CONFIG)))
+                + ", ".join(sorted(_CONFIG)),
+            )
     if "nonlimber_zmax" in overrides:
         endpoint = float(overrides["nonlimber_zmax"])
         if not np.isfinite(endpoint) or endpoint < 4.0:
-            raise ValueError(
-                f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
+            raise ValueError(f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
 
     if overrides.get("photoz_histogram_akima", 0) not in (0, 1):
         raise ValueError("configure(): photoz_histogram_akima must be 0 or 1")
@@ -289,7 +289,10 @@ def current_config():
     return dict(_CONFIG)
 
 
-def init_cosmolike(CLprobe=None, with_data=False):
+def init_cosmolike(
+    CLprobe=None,     # probe set ("xi", "3x2pt", ...); None skips init_probes
+    with_data=False,  # True also loads covariance, mask and data vector
+):
     """Set up the compiled interface once per notebook session.
 
     Reads the dataset file (the small text file of key = value lines
@@ -327,9 +330,9 @@ def init_cosmolike(CLprobe=None, with_data=False):
         raise ValueError(
             "init_cosmolike(with_data=True) needs CLprobe: the mask and the "
             "data-vector layout follow the probe selection; pass e.g. "
-            "CLprobe='xi' for cosmic shear")
-    dataset = os.path.normpath(os.path.join(_CONFIG["path"],
-                                            _CONFIG["data_file"]))
+            "CLprobe='xi' for cosmic shear",
+        )
+    dataset = os.path.normpath(os.path.join(_CONFIG["path"], _CONFIG["data_file"]))
     ini = IniFile(dataset)
     if "all_sims_hdf5_file" in ini.params:
         allsims = ini.relativeFileName("all_sims_hdf5_file")
@@ -340,14 +343,17 @@ def init_cosmolike(CLprobe=None, with_data=False):
     ci.init_nonlimber_zmax(zmax=float(_CONFIG["nonlimber_zmax"]))
     ci.init_nonlimber_tolerance(
         gg_tol=float(_CONFIG["nonlimber_tolerance_gg"]),
-        gs_tol=float(_CONFIG["nonlimber_tolerance_gs"]))
+        gs_tol=float(_CONFIG["nonlimber_tolerance_gs"]),
+    )
     ci.init_lmax_nonlimber(lmax=int(_CONFIG["lmax_nonlimber"]))
     if CLprobe is not None:
         ci.init_probes(possible_probes=CLprobe)
-    ci.init_binning(int(ini.int("n_cl")),
-                    int(ini.float("l_min")),
-                    int(ini.float("l_max")),
-                    int(ini.float("l_max_shear")))
+    ci.init_binning(
+        int(ini.int("n_cl")),
+        int(ini.float("l_min")),
+        int(ini.float("l_max")),
+        int(ini.float("l_max_shear")),
+    )
     # flatten() turns the [[lens, source], ...] pair list into the
     # flat [l0, s0, l1, s1, ...] array the C layer expects
     ggl_exclude = np.array(_CONFIG["ggl_exclude"], dtype=int).flatten()
@@ -355,14 +361,16 @@ def init_cosmolike(CLprobe=None, with_data=False):
     ci.set_log_level_info()
     ci.init_photoz_histogram_akima(
         enabled=int(_CONFIG["photoz_histogram_akima"]),
-        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]))
+        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]),
+    )
     ci.init_photoz_conventions(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
-        zmid_convention=int(_CONFIG["photoz_zmid_convention"]))
-    ci.init_fpt_internal_boost(
-        internal_boost=float(_CONFIG["internal_accuracyboost"]))
+        zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
+    )
+    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
     ci.init_nonlimber_accuracy_boost(
-        nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]))
+        nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
+    )
     ci.init_adopt_limber_gs(adopt_limber_gs=int(_CONFIG["adopt_limber_gs"]))
     ci.init_adopt_limber_gg(adopt_limber_gg=int(_CONFIG["adopt_limber_gg"]))
     ci.init_include_HOD_GX(include_HOD_GX=int(_CONFIG["include_HOD_GX"]))
@@ -370,7 +378,8 @@ def init_cosmolike(CLprobe=None, with_data=False):
     ci.init_lowrank_nonlimber_gg(
         flag=int(_CONFIG["nonlimber_lowrank_gg"]),
         nrank=int(_CONFIG["nonlimber_lowrank_rank"]),
-        lmax=int(_CONFIG["nonlimber_lowrank_lmax"]))
+        lmax=int(_CONFIG["nonlimber_lowrank_lmax"]),
+    )
     ci.init_accuracy_boost(accuracy_boost=1.0, integration_accuracy=0)
     # is_linear=False: cosmolike uses the nonlinear P(k) it is handed
     ci.init_cosmo_runmode(is_linear=False)
@@ -378,15 +387,20 @@ def init_cosmolike(CLprobe=None, with_data=False):
         lens_multihisto_file=ini.relativeFileName("nz_lens_file"),
         lens_ntomo=int(ini.int("lens_ntomo")),
         source_multihisto_file=ini.relativeFileName("nz_source_file"),
-        source_ntomo=int(ini.int("source_ntomo")))
+        source_ntomo=int(ini.int("source_ntomo")),
+    )
     if with_data:
-        ci.init_data_fourier(ini.relativeFileName("cov_file"),
-                             ini.relativeFileName("mask_file"),
-                             ini.relativeFileName("data_file"))
+        ci.init_data_fourier(
+            ini.relativeFileName("cov_file"),
+            ini.relativeFileName("mask_file"),
+            ini.relativeFileName("data_file"),
+        )
     _DATA_LOADED = with_data
-    ci.init_IA(ia_model=int(_CONFIG["IA_model"]),
-               ia_redshift_evolution=int(_CONFIG["IA_redshift_evolution"]),
-               ia_code=int(_CONFIG["IA_code"]))
+    ci.init_IA(
+        ia_model=int(_CONFIG["IA_model"]),
+        ia_redshift_evolution=int(_CONFIG["IA_redshift_evolution"]),
+        ia_code=int(_CONFIG["IA_code"]),
+    )
     if CLprobe is not None and CLprobe != "xi":
         ci.init_bias(bias_model=_CONFIG["bias_model"])
     return ini
@@ -412,12 +426,35 @@ def _resolve_ell(ell):
     return np.asarray(ell, dtype=float)
 
 
-def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa,
-               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,
-               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,
-               M=None, shear_photoz_bias=None, A1=None, A2=None, BTA=None,
-               lens_photoz_bias=None, B1=None, B2=None, B_MAG=None,
-               B3nl=None, BK=None, baryon_sims=None, allsims_file=None):
+def _set_state(
+    omegam,                  # total matter density today, Omega_m
+    omegab,                  # baryon density today, Omega_b
+    H0,                      # Hubble constant today [km/s/Mpc]
+    ns,                      # primordial spectral index, n_s
+    As_1e9,                  # 10^9 A_s, primordial amplitude
+    w,                       # dark-energy equation of state today, w0
+    w0pwa,                   # w0 + wa (equal to w when wa = 0)
+    AccuracyBoost,           # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax,                    # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint,            # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost,       # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost,         # CosmoLike table-density multiplier
+    CLIntegrationAccuracy,   # CosmoLike integration-accuracy level
+    non_linear_emul,         # nonlinear P(k): 1 = EE2, 2 = halofit
+    M=None,                  # shear calibration m per source bin; None skips
+    shear_photoz_bias=None,  # source photo-z shifts per bin; None skips
+    A1=None,                 # IA amplitude slots; None skips the IA setter
+    A2=None,                 # TATT tidal-torquing slots
+    BTA=None,                # TATT density-weighting slots b_TA
+    lens_photoz_bias=None,   # lens photo-z shifts per bin; None skips
+    B1=None,                 # linear bias b1 per lens bin; None skips the bias group
+    B2=None,                 # second-order bias b2, one per lens bin
+    B_MAG=None,              # magnification bias, one per lens bin
+    B3nl=None,               # third-order nonlocal bias, one per lens bin
+    BK=None,                 # k^2 (derivative) bias, one per lens bin
+    baryon_sims=None,        # hydro simulation for P(k); None resets baryons
+    allsims_file=None,       # HDF5 file of baryon_sims; None = init_cosmolike's file
+):
     """Runs CAMB and pushes one complete state into the interface.
 
     This is the body every wrapper shares. The compiled interface
@@ -468,84 +505,115 @@ def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa,
         raise ValueError(
             f"baryon_sims = '{baryon_sims}' needs the HDF5 file of the hydro "
             f"simulations, but the dataset {_CONFIG['data_file']} names no "
-            "all_sims_hdf5_file: pass allsims=<path to baryons_logPkR.h5>")
+            "all_sims_hdf5_file: pass allsims=<path to baryons_logPkR.h5>",
+        )
 
-    (log10k_interp_2D, z_interp_2D, lnPL, lnPNL,
-     G_growth, z_growth, z_interp_1D, chi,
-     omegan2, lnPL_cb) = cnu.get_camb_cosmology(
-        omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-        w=w, w0pwa=w0pwa, mnu=mnu, AccuracyBoost=AccuracyBoost,
-        kmax=kmax, k_per_logint=k_per_logint,
+    (
+        log10k_interp_2D,
+        z_interp_2D,
+        lnPL,
+        lnPNL,
+        G_growth,
+        z_growth,
+        z_interp_1D,
+        chi,
+        omegan2,
+        lnPL_cb,
+    ) = cnu.get_camb_cosmology(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        mnu=mnu,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax,
+        k_per_logint=k_per_logint,
         CAMBAccuracyBoost=CAMBAccuracyBoost,
         CLAccuracyBoost=CLAccuracyBoost,
-        non_linear_emul=non_linear_emul)
+        non_linear_emul=non_linear_emul,
+    )
     ci.set_omp_threads(n=COSMOLIKE_OMP_THREADS)
     # the accuracy rule shared by every wrapper: the overall boost
     # multiplies the cosmolike boost, and the integration accuracy grows
     # with it
     CLAccuracyBoost = CLAccuracyBoost*AccuracyBoost
-    CLIntegrationAccuracy = max(
-        0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)))
+    CLIntegrationAccuracy = max(0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)))
     ci.init_photoz_histogram_akima(
         enabled=int(_CONFIG["photoz_histogram_akima"]),
-        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]))
+        preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]),
+    )
     ci.init_photoz_conventions(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
-        zmid_convention=int(_CONFIG["photoz_zmid_convention"]))
+        zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
+    )
     # init_fpt_internal_boost comes first, as in the likelihood:
     # init_accuracy_boost sets the C-FAST-PT internal grid fraction to
     # base x CLAccuracyBoost, where base is the fraction it found at its
     # first call in the process; a fraction set after init_accuracy_boost
     # would discard the boost
-    ci.init_fpt_internal_boost(
-        internal_boost=float(_CONFIG["internal_accuracyboost"]))
-    ci.init_accuracy_boost(accuracy_boost=CLAccuracyBoost,
-                           integration_accuracy=int(CLIntegrationAccuracy))
+    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
+    ci.init_accuracy_boost(
+        accuracy_boost=CLAccuracyBoost,
+        integration_accuracy=int(CLIntegrationAccuracy),
+    )
     if B1 is not None:
         ci.init_bias(bias_model=_CONFIG["bias_model"])
     # the growth table has its own z grid (z_growth, the dense 1D grid
     # cut at the last z_2D node), handed over as z_G, as the likelihood
     # does
-    ci.set_cosmology(omegam=omegam,
-                     H0=H0,
-                     log10k_2D=log10k_interp_2D,
-                     z_2D=z_interp_2D,
-                     lnP_linear=lnPL,
-                     lnP_nonlinear=lnPNL,
-                     G=G_growth,
-                     z_1D=z_interp_1D,
-                     chi=chi,
-                     omegab=omegab,
-                     z_G=z_growth,
-                     omegan2=omegan2,
-                     lnP_linear_cb=lnPL_cb)
+    ci.set_cosmology(
+        omegam=omegam,
+        H0=H0,
+        log10k_2D=log10k_interp_2D,
+        z_2D=z_interp_2D,
+        lnP_linear=lnPL,
+        lnP_nonlinear=lnPNL,
+        G=G_growth,
+        z_1D=z_interp_1D,
+        chi=chi,
+        omegab=omegab,
+        z_G=z_growth,
+        omegan2=omegan2,
+        lnP_linear_cb=lnPL_cb,
+    )
     # numpy arrays, not Python lists: the binding converts long lists
     # element by element and a numpy array in one block
     if M is not None:
         ci.set_nuisance_shear_calib(M=np.asarray(M, dtype=float))
     if shear_photoz_bias is not None:
-        ci.set_nuisance_shear_photoz(
-            bias=np.asarray(shear_photoz_bias, dtype=float))
+        ci.set_nuisance_shear_photoz(bias=np.asarray(shear_photoz_bias, dtype=float))
     if A1 is not None:
-        ci.set_nuisance_ia(A1=np.asarray(A1, dtype=float),
-                           A2=np.asarray(A2, dtype=float),
-                           B_TA=np.asarray(BTA, dtype=float))
+        ci.set_nuisance_ia(
+            A1=np.asarray(A1, dtype=float),
+            A2=np.asarray(A2, dtype=float),
+            B_TA=np.asarray(BTA, dtype=float),
+        )
     if lens_photoz_bias is not None:
-        ci.set_nuisance_clustering_photoz(
-            bias=np.asarray(lens_photoz_bias, dtype=float))
+        ci.set_nuisance_clustering_photoz(bias=np.asarray(lens_photoz_bias, dtype=float))
     if B1 is not None:
-        ci.set_nuisance_bias(B1=np.asarray(B1, dtype=float),
-                             B2=np.asarray(B2, dtype=float),
-                             B_MAG=np.asarray(B_MAG, dtype=float),
-                             B3nl=np.asarray(B3nl, dtype=float),
-                             BK=np.asarray(BK, dtype=float))
+        ci.set_nuisance_bias(
+            B1=np.asarray(B1, dtype=float),
+            B2=np.asarray(B2, dtype=float),
+            B_MAG=np.asarray(B_MAG, dtype=float),
+            B3nl=np.asarray(B3nl, dtype=float),
+            BK=np.asarray(BK, dtype=float),
+        )
     if baryon_sims is None:
         ci.reset_bary_struct()
     else:
         ci.init_baryons_contamination(sim=baryon_sims, allsims=allsims_file)
 
 
-def _shear_defaults(M, shear_photoz_bias, A1, A2, BTA):
+def _shear_defaults(
+    M,                  # shear calibration m per source bin, or None
+    shear_photoz_bias,  # source photo-z shifts per bin, or None
+    A1,                 # IA amplitude slots, or None
+    A2,                 # TATT tidal-torquing slots, or None
+    BTA,                # TATT density-weighting slots b_TA, or None
+):
     """Replaces None shear vectors with the fiducial ones.
 
     Returns:
@@ -564,7 +632,14 @@ def _shear_defaults(M, shear_photoz_bias, A1, A2, BTA):
     return M, shear_photoz_bias, A1, A2, BTA
 
 
-def _clustering_defaults(lens_photoz_bias, B1, B2, B_MAG, B3nl, BK):
+def _clustering_defaults(
+    lens_photoz_bias,  # lens photo-z shifts per bin, or None
+    B1,                # linear galaxy bias b1 per lens bin, or None
+    B2,                # second-order bias b2 per lens bin, or None
+    B_MAG,             # magnification bias per lens bin, or None
+    B3nl,              # third-order nonlocal bias per lens bin, or None
+    BK,                # k^2 (derivative) bias per lens bin, or None
+):
     """Replaces None clustering vectors with the fiducial ones.
 
     B2, B_MAG, B3nl and BK default to zeros (ZEROS8).
@@ -587,14 +662,30 @@ def _clustering_defaults(lens_photoz_bias, B1, B2, B_MAG, B3nl, BK):
     return lens_photoz_bias, B1, B2, B_MAG, B3nl, BK
 
 
-def C_ss_tomo_limber(ell=None, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
-                     As_1e9=As_1e9, w=w, w0pwa=w0pwa,
-                     A1=None, A2=None, BTA=None,
-                     shear_photoz_bias=None, M=None,
-                     baryon_sims=None, AccuracyBoost=1.0, kmax=None,
-                     k_per_logint=None, CAMBAccuracyBoost=None,
-                     CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
-                     non_linear_emul=None, allsims=None):
+def C_ss_tomo_limber(
+    ell=None,                 # 1D array of multipoles; None = the band centers
+    omegam=omegam,            # total matter density today, Omega_m
+    omegab=omegab,            # baryon density today, Omega_b
+    H0=H0,                    # Hubble constant today [km/s/Mpc]
+    ns=ns,                    # primordial spectral index, n_s
+    As_1e9=As_1e9,            # 10^9 A_s, primordial amplitude
+    w=w,                      # dark-energy equation of state today, w0
+    w0pwa=w0pwa,              # w0 + wa (equal to w when wa = 0)
+    A1=None,                  # IA amplitude slots (amplitude, z exponent); None = A1_FID
+    A2=None,                  # TATT tidal-torquing slots; None = A2_FID
+    BTA=None,                 # TATT density-weighting slots b_TA; None = BTA_FID
+    shear_photoz_bias=None,   # source photo-z shifts, one per bin; None = fiducial
+    M=None,                   # shear calibration m, one per source bin; None = fiducial
+    baryon_sims=None,         # hydro simulation that contaminates P(k), or None
+    AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax=None,                # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint=None,        # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost=None,   # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
+    non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+    allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
+):
     """Cosmic-shear angular power spectra (EE, BB) at multipoles ell.
 
     Rebuilds the shear state (see _set_state) and evaluates
@@ -610,32 +701,75 @@ def C_ss_tomo_limber(ell=None, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
       B-mode spectra of every source-bin pair; B modes vanish for NLA.
     """
     ell = _resolve_ell(ell)
-    M, shear_photoz_bias, A1, A2, BTA = _shear_defaults(
-        M, shear_photoz_bias, A1, A2, BTA)
-    _set_state(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-               w=w, w0pwa=w0pwa, AccuracyBoost=AccuracyBoost, kmax=kmax,
-               k_per_logint=k_per_logint,
-               CAMBAccuracyBoost=CAMBAccuracyBoost,
-               CLAccuracyBoost=CLAccuracyBoost,
-               CLIntegrationAccuracy=CLIntegrationAccuracy,
-               non_linear_emul=non_linear_emul,
-               M=M, shear_photoz_bias=shear_photoz_bias,
-               A1=A1, A2=A2, BTA=BTA,
-               baryon_sims=baryon_sims, allsims_file=allsims)
+    (
+        M,
+        shear_photoz_bias,
+        A1,
+        A2,
+        BTA,
+    ) = _shear_defaults(
+        M,
+        shear_photoz_bias,
+        A1,
+        A2,
+        BTA,
+    )
+    _set_state(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax,
+        k_per_logint=k_per_logint,
+        CAMBAccuracyBoost=CAMBAccuracyBoost,
+        CLAccuracyBoost=CLAccuracyBoost,
+        CLIntegrationAccuracy=CLIntegrationAccuracy,
+        non_linear_emul=non_linear_emul,
+        M=M,
+        shear_photoz_bias=shear_photoz_bias,
+        A1=A1,
+        A2=A2,
+        BTA=BTA,
+        baryon_sims=baryon_sims,
+        allsims_file=allsims,
+    )
     return ci.C_ss_tomo_limber(l=ell)
 
 
-def C_gs_tomo_limber(ell=None, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
-                     As_1e9=As_1e9, w=w, w0pwa=w0pwa,
-                     A1=None, A2=None, BTA=None,
-                     shear_photoz_bias=None, M=None,
-                     lens_photoz_bias=None, galaxy_bias_b1=None,
-                     galaxy_bias_b2=None, galaxy_bias_bmag=None,
-                     galaxy_bias_b3nl=None, galaxy_bias_bk=None,
-                     baryon_sims=None, AccuracyBoost=1.0, kmax=None,
-                     k_per_logint=None, CAMBAccuracyBoost=None,
-                     CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
-                     non_linear_emul=None, allsims=None):
+def C_gs_tomo_limber(
+    ell=None,                 # 1D array of multipoles; None = the band centers
+    omegam=omegam,            # total matter density today, Omega_m
+    omegab=omegab,            # baryon density today, Omega_b
+    H0=H0,                    # Hubble constant today [km/s/Mpc]
+    ns=ns,                    # primordial spectral index, n_s
+    As_1e9=As_1e9,            # 10^9 A_s, primordial amplitude
+    w=w,                      # dark-energy equation of state today, w0
+    w0pwa=w0pwa,              # w0 + wa (equal to w when wa = 0)
+    A1=None,                  # IA amplitude slots (amplitude, z exponent); None = A1_FID
+    A2=None,                  # TATT tidal-torquing slots; None = A2_FID
+    BTA=None,                 # TATT density-weighting slots b_TA; None = BTA_FID
+    shear_photoz_bias=None,   # source photo-z shifts, one per bin; None = fiducial
+    M=None,                   # shear calibration m, one per source bin; None = fiducial
+    lens_photoz_bias=None,    # lens photo-z shifts, one per bin; None = fiducial
+    galaxy_bias_b1=None,      # linear galaxy bias b1, one per lens bin; None = B1_FID
+    galaxy_bias_b2=None,      # second-order bias b2, one per lens bin; None = zeros
+    galaxy_bias_bmag=None,    # magnification bias, one per lens bin; None = zeros
+    galaxy_bias_b3nl=None,    # third-order nonlocal bias, one per lens bin; None = zeros
+    galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
+    baryon_sims=None,         # hydro simulation that contaminates P(k), or None
+    AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax=None,                # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint=None,        # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost=None,   # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
+    non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+    allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
+):
     """Galaxy-galaxy lensing spectra C_gs at multipoles ell.
 
     Builds both the shear and the clustering state (the source and the
@@ -651,37 +785,92 @@ def C_gs_tomo_limber(ell=None, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
       3D array (n_ell, n_lens, n_source).
     """
     ell = _resolve_ell(ell)
-    M, shear_photoz_bias, A1, A2, BTA = _shear_defaults(
-        M, shear_photoz_bias, A1, A2, BTA)
-    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,
-     galaxy_bias_b3nl, galaxy_bias_bk) = _clustering_defaults(
-        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,
-        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)
-    _set_state(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-               w=w, w0pwa=w0pwa, AccuracyBoost=AccuracyBoost, kmax=kmax,
-               k_per_logint=k_per_logint,
-               CAMBAccuracyBoost=CAMBAccuracyBoost,
-               CLAccuracyBoost=CLAccuracyBoost,
-               CLIntegrationAccuracy=CLIntegrationAccuracy,
-               non_linear_emul=non_linear_emul,
-               M=M, shear_photoz_bias=shear_photoz_bias,
-               A1=A1, A2=A2, BTA=BTA,
-               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,
-               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,
-               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk,
-               baryon_sims=baryon_sims, allsims_file=allsims)
+    (
+        M,
+        shear_photoz_bias,
+        A1,
+        A2,
+        BTA,
+    ) = _shear_defaults(
+        M,
+        shear_photoz_bias,
+        A1,
+        A2,
+        BTA,
+    )
+    (
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    ) = _clustering_defaults(
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    )
+    _set_state(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax,
+        k_per_logint=k_per_logint,
+        CAMBAccuracyBoost=CAMBAccuracyBoost,
+        CLAccuracyBoost=CLAccuracyBoost,
+        CLIntegrationAccuracy=CLIntegrationAccuracy,
+        non_linear_emul=non_linear_emul,
+        M=M,
+        shear_photoz_bias=shear_photoz_bias,
+        A1=A1,
+        A2=A2,
+        BTA=BTA,
+        lens_photoz_bias=lens_photoz_bias,
+        B1=galaxy_bias_b1,
+        B2=galaxy_bias_b2,
+        B_MAG=galaxy_bias_bmag,
+        B3nl=galaxy_bias_b3nl,
+        BK=galaxy_bias_bk,
+        baryon_sims=baryon_sims,
+        allsims_file=allsims,
+    )
     return ci.C_gs_tomo_limber(l=ell)
 
 
-def C_gg_tomo(ell=None, limber=0, omegam=omegam, omegab=omegab, H0=H0,
-              ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,
-              lens_photoz_bias=None, galaxy_bias_b1=None,
-              galaxy_bias_b2=None, galaxy_bias_bmag=None,
-              galaxy_bias_b3nl=None, galaxy_bias_bk=None,
-              baryon_sims=None, AccuracyBoost=1.0, kmax=None,
-              k_per_logint=None, CAMBAccuracyBoost=None,
-              CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
-              non_linear_emul=None, allsims=None):
+def C_gg_tomo(
+    ell=None,                 # 1D array of multipoles; None = the band centers
+    limber=0,                 # 1 = Limber, any other value = non-Limber
+    omegam=omegam,            # total matter density today, Omega_m
+    omegab=omegab,            # baryon density today, Omega_b
+    H0=H0,                    # Hubble constant today [km/s/Mpc]
+    ns=ns,                    # primordial spectral index, n_s
+    As_1e9=As_1e9,            # 10^9 A_s, primordial amplitude
+    w=w,                      # dark-energy equation of state today, w0
+    w0pwa=w0pwa,              # w0 + wa (equal to w when wa = 0)
+    lens_photoz_bias=None,    # lens photo-z shifts, one per bin; None = fiducial
+    galaxy_bias_b1=None,      # linear galaxy bias b1, one per lens bin; None = B1_FID
+    galaxy_bias_b2=None,      # second-order bias b2, one per lens bin; None = zeros
+    galaxy_bias_bmag=None,    # magnification bias, one per lens bin; None = zeros
+    galaxy_bias_b3nl=None,    # third-order nonlocal bias, one per lens bin; None = zeros
+    galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
+    baryon_sims=None,         # hydro simulation that contaminates P(k), or None
+    AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax=None,                # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint=None,        # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost=None,   # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
+    non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+    allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
+):
     """Galaxy-clustering spectra C_gg at multipoles ell.
 
     Clustering state only. limber = 1 evaluates the Limber
@@ -699,36 +888,79 @@ def C_gg_tomo(ell=None, limber=0, omegam=omegam, omegab=omegab, H0=H0,
       3D array (n_ell, n_lens, n_lens).
     """
     ell = _resolve_ell(ell)
-    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,
-     galaxy_bias_b3nl, galaxy_bias_bk) = _clustering_defaults(
-        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,
-        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)
-    _set_state(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-               w=w, w0pwa=w0pwa, AccuracyBoost=AccuracyBoost, kmax=kmax,
-               k_per_logint=k_per_logint,
-               CAMBAccuracyBoost=CAMBAccuracyBoost,
-               CLAccuracyBoost=CLAccuracyBoost,
-               CLIntegrationAccuracy=CLIntegrationAccuracy,
-               non_linear_emul=non_linear_emul,
-               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,
-               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,
-               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk,
-               baryon_sims=baryon_sims, allsims_file=allsims)
+    (
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    ) = _clustering_defaults(
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    )
+    _set_state(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax,
+        k_per_logint=k_per_logint,
+        CAMBAccuracyBoost=CAMBAccuracyBoost,
+        CLAccuracyBoost=CLAccuracyBoost,
+        CLIntegrationAccuracy=CLIntegrationAccuracy,
+        non_linear_emul=non_linear_emul,
+        lens_photoz_bias=lens_photoz_bias,
+        B1=galaxy_bias_b1,
+        B2=galaxy_bias_b2,
+        B_MAG=galaxy_bias_bmag,
+        B3nl=galaxy_bias_b3nl,
+        BK=galaxy_bias_bk,
+        baryon_sims=baryon_sims,
+        allsims_file=allsims,
+    )
     if limber == 1:
         return ci.C_gg_tomo_limber(l=ell)
     return ci.C_gg_tomo(l=ell)
 
 
-def get_chi2(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-             w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,
-             shear_photoz_bias=None, M=None,
-             lens_photoz_bias=None, galaxy_bias_b1=None,
-             galaxy_bias_b2=None, galaxy_bias_bmag=None,
-             galaxy_bias_b3nl=None, galaxy_bias_bk=None,
-             baryon_sims=None, AccuracyBoost=1.0, kmax=None,
-             k_per_logint=None, CAMBAccuracyBoost=None,
-             CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
-             non_linear_emul=None, allsims=None):
+def get_chi2(
+    omegam=omegam,            # total matter density today, Omega_m
+    omegab=omegab,            # baryon density today, Omega_b
+    H0=H0,                    # Hubble constant today [km/s/Mpc]
+    ns=ns,                    # primordial spectral index, n_s
+    As_1e9=As_1e9,            # 10^9 A_s, primordial amplitude
+    w=w,                      # dark-energy equation of state today, w0
+    w0pwa=w0pwa,              # w0 + wa (equal to w when wa = 0)
+    A1=None,                  # IA amplitude slots (amplitude, z exponent); None = A1_FID
+    A2=None,                  # TATT tidal-torquing slots; None = A2_FID
+    BTA=None,                 # TATT density-weighting slots b_TA; None = BTA_FID
+    shear_photoz_bias=None,   # source photo-z shifts, one per bin; None = fiducial
+    M=None,                   # shear calibration m, one per source bin; None = fiducial
+    lens_photoz_bias=None,    # lens photo-z shifts, one per bin; None = fiducial
+    galaxy_bias_b1=None,      # linear galaxy bias b1, one per lens bin; None = B1_FID
+    galaxy_bias_b2=None,      # second-order bias b2, one per lens bin; None = zeros
+    galaxy_bias_bmag=None,    # magnification bias, one per lens bin; None = zeros
+    galaxy_bias_b3nl=None,    # third-order nonlocal bias, one per lens bin; None = zeros
+    galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
+    baryon_sims=None,         # hydro simulation that contaminates P(k), or None
+    AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax=None,                # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint=None,        # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost=None,   # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
+    non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+    allsims=None,             # HDF5 file of baryon_sims; None = init_cosmolike's file
+):
     """Return the chi2 of the masked theory vector against the loaded data.
 
     Requires init_cosmolike(CLprobe=..., with_data=True) first: the
@@ -752,26 +984,65 @@ def get_chi2(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
     if not _DATA_LOADED:
         raise RuntimeError(
             "get_chi2: no covariance, mask and data vector are loaded; run "
-            "nw.init_cosmolike(CLprobe='xi', with_data=True) first")
-    M, shear_photoz_bias, A1, A2, BTA = _shear_defaults(
-        M, shear_photoz_bias, A1, A2, BTA)
-    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,
-     galaxy_bias_b3nl, galaxy_bias_bk) = _clustering_defaults(
-        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,
-        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)
-    _set_state(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-               w=w, w0pwa=w0pwa, AccuracyBoost=AccuracyBoost, kmax=kmax,
-               k_per_logint=k_per_logint,
-               CAMBAccuracyBoost=CAMBAccuracyBoost,
-               CLAccuracyBoost=CLAccuracyBoost,
-               CLIntegrationAccuracy=CLIntegrationAccuracy,
-               non_linear_emul=non_linear_emul,
-               M=M, shear_photoz_bias=shear_photoz_bias,
-               A1=A1, A2=A2, BTA=BTA,
-               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,
-               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,
-               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk,
-               baryon_sims=baryon_sims, allsims_file=allsims)
+            "nw.init_cosmolike(CLprobe='xi', with_data=True) first",
+        )
+    (
+        M,
+        shear_photoz_bias,
+        A1,
+        A2,
+        BTA,
+    ) = _shear_defaults(
+        M,
+        shear_photoz_bias,
+        A1,
+        A2,
+        BTA,
+    )
+    (
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    ) = _clustering_defaults(
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    )
+    _set_state(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax,
+        k_per_logint=k_per_logint,
+        CAMBAccuracyBoost=CAMBAccuracyBoost,
+        CLAccuracyBoost=CLAccuracyBoost,
+        CLIntegrationAccuracy=CLIntegrationAccuracy,
+        non_linear_emul=non_linear_emul,
+        M=M,
+        shear_photoz_bias=shear_photoz_bias,
+        A1=A1,
+        A2=A2,
+        BTA=BTA,
+        lens_photoz_bias=lens_photoz_bias,
+        B1=galaxy_bias_b1,
+        B2=galaxy_bias_b2,
+        B_MAG=galaxy_bias_bmag,
+        B3nl=galaxy_bias_b3nl,
+        BK=galaxy_bias_bk,
+        baryon_sims=baryon_sims,
+        allsims_file=allsims,
+    )
     datavector = np.array(ci.compute_data_vector_masked(), dtype=float)
     return ci.compute_chi2(datavector=datavector)
 
@@ -799,26 +1070,42 @@ def _check_kmax_grid(kmax):
     if kmax.ndim != 1 or len(kmax) < 1:
         raise ValueError(
             f"kmax has shape {kmax.shape}: need a non-empty 1D array of "
-            "k_max values in h/Mpc at z = 0")
+            "k_max values in h/Mpc at z = 0",
+        )
     if not np.all(np.isfinite(kmax)) or np.any(kmax <= 0):
-        raise ValueError(
-            f"kmax = {kmax}: every k_max must be finite and > 0 (h/Mpc)")
+        raise ValueError(f"kmax = {kmax}: every k_max must be finite and > 0 (h/Mpc)")
     if np.any(np.diff(kmax) <= 0):
         raise ValueError(
             f"kmax = {kmax}: the values must be strictly ascending; sort "
-            "the grid (np.sort) and drop duplicates")
+            "the grid (np.sort) and drop duplicates",
+        )
     return kmax
 
 
-def gg_scale_cuts_tomo(kmax, alpha=0.05, omegam=omegam, omegab=omegab,
-                       H0=H0, ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,
-                       lens_photoz_bias=None, galaxy_bias_b1=None,
-                       galaxy_bias_b2=None, galaxy_bias_bmag=None,
-                       galaxy_bias_b3nl=None, galaxy_bias_bk=None,
-                       AccuracyBoost=1.0, kmax_camb=None,
-                       k_per_logint=None, CAMBAccuracyBoost=None,
-                       CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
-                       non_linear_emul=None):
+def gg_scale_cuts_tomo(
+    kmax,                     # 1D array of cuts [h/Mpc] at z = 0, ascending
+    alpha=0.05,               # allowed UV fraction in (0, 1); 0.05 = baseline
+    omegam=omegam,            # total matter density today, Omega_m
+    omegab=omegab,            # baryon density today, Omega_b
+    H0=H0,                    # Hubble constant today [km/s/Mpc]
+    ns=ns,                    # primordial spectral index, n_s
+    As_1e9=As_1e9,            # 10^9 A_s, primordial amplitude
+    w=w,                      # dark-energy equation of state today, w0
+    w0pwa=w0pwa,              # w0 + wa (equal to w when wa = 0)
+    lens_photoz_bias=None,    # lens photo-z shifts, one per bin; None = fiducial
+    galaxy_bias_b1=None,      # linear galaxy bias b1, one per lens bin; None = B1_FID
+    galaxy_bias_b2=None,      # second-order bias b2, one per lens bin; None = zeros
+    galaxy_bias_bmag=None,    # magnification bias, one per lens bin; None = zeros
+    galaxy_bias_b3nl=None,    # third-order nonlocal bias, one per lens bin; None = zeros
+    galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
+    AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax_camb=None,           # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint=None,        # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost=None,   # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
+    non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+):
     """Return the UV-fraction scale cuts of C_gg at the band centers.
 
     Evaluates the model at the given point (the clustering state of
@@ -859,22 +1146,47 @@ def gg_scale_cuts_tomo(kmax, alpha=0.05, omegam=omegam, omegab=omegab,
     """
     kmax = _check_kmax_grid(kmax)
     if not (0.0 < alpha < 1.0):
-        raise ValueError(f"alpha = {alpha}: the allowed UV fraction must "
-                         "lie in (0, 1); the baseline is 0.05")
-    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,
-     galaxy_bias_b3nl, galaxy_bias_bk) = _clustering_defaults(
-        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,
-        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)
-    _set_state(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-               w=w, w0pwa=w0pwa, AccuracyBoost=AccuracyBoost,
-               kmax=kmax_camb, k_per_logint=k_per_logint,
-               CAMBAccuracyBoost=CAMBAccuracyBoost,
-               CLAccuracyBoost=CLAccuracyBoost,
-               CLIntegrationAccuracy=CLIntegrationAccuracy,
-               non_linear_emul=non_linear_emul,
-               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,
-               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,
-               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk)
+        raise ValueError(
+            f"alpha = {alpha}: the allowed UV fraction must "
+            "lie in (0, 1); the baseline is 0.05",
+        )
+    (
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    ) = _clustering_defaults(
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    )
+    _set_state(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax_camb,
+        k_per_logint=k_per_logint,
+        CAMBAccuracyBoost=CAMBAccuracyBoost,
+        CLAccuracyBoost=CLAccuracyBoost,
+        CLIntegrationAccuracy=CLIntegrationAccuracy,
+        non_linear_emul=non_linear_emul,
+        lens_photoz_bias=lens_photoz_bias,
+        B1=galaxy_bias_b1,
+        B2=galaxy_bias_b2,
+        B_MAG=galaxy_bias_bmag,
+        B3nl=galaxy_bias_b3nl,
+        BK=galaxy_bias_bk,
+    )
     raw = ci.gg_scale_cuts_tomo(kmax=kmax, alpha=float(alpha))
     cuts = {}
     # the binding returns the two vectors as (n, 1) columns: ravel
@@ -891,15 +1203,30 @@ def gg_scale_cuts_tomo(kmax, alpha=0.05, omegam=omegam, omegab=omegab,
     return cuts
 
 
-def C_gg_kwindow_tomo(kmax, keep_ir=1, omegam=omegam, omegab=omegab,
-                      H0=H0, ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,
-                      lens_photoz_bias=None, galaxy_bias_b1=None,
-                      galaxy_bias_b2=None, galaxy_bias_bmag=None,
-                      galaxy_bias_b3nl=None, galaxy_bias_bk=None,
-                      AccuracyBoost=1.0, kmax_camb=None,
-                      k_per_logint=None, CAMBAccuracyBoost=None,
-                      CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
-                      non_linear_emul=None):
+def C_gg_kwindow_tomo(
+    kmax,                     # the cut [h/Mpc] at z = 0 (one number)
+    keep_ir=1,                # 1 keeps the IR part (k < cut), 0 the UV part
+    omegam=omegam,            # total matter density today, Omega_m
+    omegab=omegab,            # baryon density today, Omega_b
+    H0=H0,                    # Hubble constant today [km/s/Mpc]
+    ns=ns,                    # primordial spectral index, n_s
+    As_1e9=As_1e9,            # 10^9 A_s, primordial amplitude
+    w=w,                      # dark-energy equation of state today, w0
+    w0pwa=w0pwa,              # w0 + wa (equal to w when wa = 0)
+    lens_photoz_bias=None,    # lens photo-z shifts, one per bin; None = fiducial
+    galaxy_bias_b1=None,      # linear galaxy bias b1, one per lens bin; None = B1_FID
+    galaxy_bias_b2=None,      # second-order bias b2, one per lens bin; None = zeros
+    galaxy_bias_bmag=None,    # magnification bias, one per lens bin; None = zeros
+    galaxy_bias_b3nl=None,    # third-order nonlocal bias, one per lens bin; None = zeros
+    galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
+    AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
+    kmax_camb=None,           # largest CAMB wavenumber [1/Mpc]; None = _CONFIG
+    k_per_logint=None,        # CAMB wavenumbers per log interval; None = _CONFIG
+    CAMBAccuracyBoost=None,   # CAMB accuracy multiplier; None = _CONFIG
+    CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
+    CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
+    non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
+):
     """Return the IR or UV part of C_gg at one k_max, at the band centers.
 
     Same state as gg_scale_cuts_tomo, then ci.C_gg_kwindow_tomo: with
@@ -922,24 +1249,45 @@ def C_gg_kwindow_tomo(kmax, keep_ir=1, omegam=omegam, omegab=omegab,
       would stop the process).
     """
     if keep_ir not in (0, 1):
-        raise ValueError(f"keep_ir = {keep_ir}: use 1 (IR part) or 0 "
-                         "(UV part)")
-    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,
-     galaxy_bias_b3nl, galaxy_bias_bk) = _clustering_defaults(
-        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,
-        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)
-    _set_state(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
-               w=w, w0pwa=w0pwa, AccuracyBoost=AccuracyBoost,
-               kmax=kmax_camb, k_per_logint=k_per_logint,
-               CAMBAccuracyBoost=CAMBAccuracyBoost,
-               CLAccuracyBoost=CLAccuracyBoost,
-               CLIntegrationAccuracy=CLIntegrationAccuracy,
-               non_linear_emul=non_linear_emul,
-               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,
-               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,
-               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk)
-    (autos, pairs) = ci.C_gg_kwindow_tomo(kmax=float(kmax),
-                                          keep_ir=int(keep_ir))
+        raise ValueError(f"keep_ir = {keep_ir}: use 1 (IR part) or 0 " "(UV part)")
+    (
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    ) = _clustering_defaults(
+        lens_photoz_bias,
+        galaxy_bias_b1,
+        galaxy_bias_b2,
+        galaxy_bias_bmag,
+        galaxy_bias_b3nl,
+        galaxy_bias_bk,
+    )
+    _set_state(
+        omegam=omegam,
+        omegab=omegab,
+        H0=H0,
+        ns=ns,
+        As_1e9=As_1e9,
+        w=w,
+        w0pwa=w0pwa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=kmax_camb,
+        k_per_logint=k_per_logint,
+        CAMBAccuracyBoost=CAMBAccuracyBoost,
+        CLAccuracyBoost=CLAccuracyBoost,
+        CLIntegrationAccuracy=CLIntegrationAccuracy,
+        non_linear_emul=non_linear_emul,
+        lens_photoz_bias=lens_photoz_bias,
+        B1=galaxy_bias_b1,
+        B2=galaxy_bias_b2,
+        B_MAG=galaxy_bias_bmag,
+        B3nl=galaxy_bias_b3nl,
+        BK=galaxy_bias_bk,
+    )
+    (autos, pairs) = ci.C_gg_kwindow_tomo(kmax=float(kmax), keep_ir=int(keep_ir))
     return (np.array(autos, dtype=float), np.array(pairs, dtype=float))
 
 
@@ -1057,7 +1405,10 @@ def fisher_fiducial_point():
     return FISHER_PARAM_FID.copy()
 
 
-def get_dv(param=None, AccuracyBoost=1.0):
+def get_dv(
+    param=None,         # 1D parameter vector in a get_dv layout; None = fiducial
+    AccuracyBoost=1.0,  # accuracy multiplier, applied once (see docstring)
+):
     """Return the masked cosmic-shear data vector at a flat parameter vector.
 
     The Fisher derivatives evaluate this at shifted copies of the
@@ -1090,7 +1441,8 @@ def get_dv(param=None, AccuracyBoost=1.0):
     if not _DATA_LOADED:
         raise RuntimeError(
             "get_dv: no mask is loaded; run "
-            "nw.init_cosmolike(CLprobe='xi', with_data=True) first")
+            "nw.init_cosmolike(CLprobe='xi', with_data=True) first",
+        )
     if param is None:
         param = FISHER_PARAM_FID
     w0 = param[FISHER_INDEX_W0]
@@ -1098,23 +1450,43 @@ def get_dv(param=None, AccuracyBoost=1.0):
     A1 = np.array([param[7], param[8], 0, 0, 0, 0, 0, 0], dtype=float)
     shear_photoz_bias = np.array(param[9:17], dtype=float)
     M = np.array(param[17:25], dtype=float)
-    _set_state(omegam=param[4], omegab=param[3], H0=param[2], ns=param[1],
-               As_1e9=param[0], w=w0, w0pwa=w0 + wa,
-               AccuracyBoost=AccuracyBoost, kmax=None, k_per_logint=None,
-               CAMBAccuracyBoost=None, CLAccuracyBoost=1.0,
-               CLIntegrationAccuracy=0, non_linear_emul=None,
-               M=M, shear_photoz_bias=shear_photoz_bias,
-               A1=A1, A2=A2_FID, BTA=BTA_FID)
+    _set_state(
+        omegam=param[4],
+        omegab=param[3],
+        H0=param[2],
+        ns=param[1],
+        As_1e9=param[0],
+        w=w0,
+        w0pwa=w0 + wa,
+        AccuracyBoost=AccuracyBoost,
+        kmax=None,
+        k_per_logint=None,
+        CAMBAccuracyBoost=None,
+        CLAccuracyBoost=1.0,
+        CLIntegrationAccuracy=0,
+        non_linear_emul=None,
+        M=M,
+        shear_photoz_bias=shear_photoz_bias,
+        A1=A1,
+        A2=A2_FID,
+        BTA=BTA_FID,
+    )
     # A stencil must not change its stopping multipole between points.
     # Restore configured bases, not the accuracy-scaled getter values.
     with nonlimber_derivative_mode(
-            interface=ci,
-            production_gg=_CONFIG["nonlimber_tolerance_gg"],
-            production_gs=_CONFIG["nonlimber_tolerance_gs"]):
+        interface=ci,
+        production_gg=_CONFIG["nonlimber_tolerance_gg"],
+        production_gs=_CONFIG["nonlimber_tolerance_gs"],
+    ):
         return np.array(ci.compute_data_vector_masked(), dtype=np.float64)
 
 
-def get_ddv(index=0, h=0.02, CV=None, AccuracyBoost=1.0):
+def get_ddv(
+    index=0,            # position of the varied parameter in the CV layout
+    h=0.02,             # relative derivative step (absolute when the fiducial is 0)
+    CV=None,            # fiducial parameter vector; None = FISHER_PARAM_FID
+    AccuracyBoost=1.0,  # forwarded to get_dv
+):
     """Return the derivative of get_dv along one parameter (cnu.get_ddv).
 
     Five-point finite-difference stencil with relative step h around CV.
@@ -1131,12 +1503,23 @@ def get_ddv(index=0, h=0.02, CV=None, AccuracyBoost=1.0):
     """
     if CV is None:
         CV = FISHER_PARAM_FID
-    return cnu.get_ddv(get_dv, index=index, h=h, CV=CV,
-                       AccuracyBoost=AccuracyBoost)
+    return cnu.get_ddv(
+        get_dv,
+        index=index,
+        h=h,
+        CV=CV,
+        AccuracyBoost=AccuracyBoost,
+    )
 
 
-def get_Fisher(CV=None, h=0.02, AccuracyBoost=3.1, ddv=None,
-               priors=None, invcov=None):
+def get_Fisher(
+    CV=None,            # fiducial parameter vector; None = FISHER_PARAM_FID
+    h=0.02,             # relative derivative step (absolute when the fiducial is 0)
+    AccuracyBoost=3.1,  # forwarded to every data-vector evaluation
+    ddv=None,           # derivative function; None = get_ddv
+    priors=None,        # {index: (mean, sigma)}; None = defaults
+    invcov=None,        # inverse covariance; None = the loaded one
+):
     """Return the Fisher matrix from the five-point-stencil derivatives.
 
     Thin binding of cnu.get_Fisher to this project's data vector,
@@ -1164,12 +1547,23 @@ def get_Fisher(CV=None, h=0.02, AccuracyBoost=3.1, ddv=None,
         priors = FISHER_GAUSSIAN_PRIORS
     if invcov is None:
         invcov = ci.get_inv_cov_masked()
-    return cnu.get_Fisher(ddv, CV=CV, h=h, AccuracyBoost=AccuracyBoost,
-                          priors=priors, invcov=invcov)
+    return cnu.get_Fisher(
+        ddv,
+        CV=CV,
+        h=h,
+        AccuracyBoost=AccuracyBoost,
+        priors=priors,
+        invcov=invcov,
+    )
 
 
-def get_ddv_dkit(index=0, CV=None, AccuracyBoost=1.0, min_samples=7,
-                 fallback_mode="poly_at_floor"):
+def get_ddv_dkit(
+    index=0,                        # position of the varied parameter in the CV layout
+    CV=None,                        # fiducial parameter vector; None = FISHER_PARAM_FID
+    AccuracyBoost=1.0,              # forwarded to get_dv
+    min_samples=7,                  # derivkit: minimum number of fitted points
+    fallback_mode="poly_at_floor",  # derivkit: strategy when the fit is rejected
+):
     """Return the derivative of get_dv via derivkit (cnu.get_ddv_dkit).
 
     derivkit fits polynomials through adaptively chosen samples and
@@ -1185,14 +1579,24 @@ def get_ddv_dkit(index=0, CV=None, AccuracyBoost=1.0, min_samples=7,
     """
     if CV is None:
         CV = FISHER_PARAM_FID
-    return cnu.get_ddv_dkit(get_dv, index=index, CV=CV,
-                            AccuracyBoost=AccuracyBoost,
-                            min_samples=min_samples,
-                            fallback_mode=fallback_mode)
+    return cnu.get_ddv_dkit(
+        get_dv,
+        index=index,
+        CV=CV,
+        AccuracyBoost=AccuracyBoost,
+        min_samples=min_samples,
+        fallback_mode=fallback_mode,
+    )
 
 
-def get_Fisher2(CV=None, AccuracyBoost=3.0, priors=None, invcov=None,
-                min_samples=7, fallback_mode="poly_at_floor"):
+def get_Fisher2(
+    CV=None,                        # fiducial parameter vector; None = FISHER_PARAM_FID
+    AccuracyBoost=3.0,              # forwarded to every data-vector evaluation
+    priors=None,                    # {index: (mean, sigma)}; None = defaults
+    invcov=None,                    # inverse covariance; None = the loaded one
+    min_samples=7,                  # derivkit: minimum fitted points (get_ddv_dkit)
+    fallback_mode="poly_at_floor",  # derivkit: rejected-fit strategy (get_ddv_dkit)
+):
     """Return the Fisher matrix from the derivkit derivatives (cnu.get_Fisher2).
 
     Arguments:
@@ -1208,15 +1612,29 @@ def get_Fisher2(CV=None, AccuracyBoost=3.0, priors=None, invcov=None,
         priors = FISHER_GAUSSIAN_PRIORS
     if invcov is None:
         invcov = ci.get_inv_cov_masked()
-    return cnu.get_Fisher2(get_dv, CV=CV, AccuracyBoost=AccuracyBoost,
-                           priors=priors, invcov=invcov,
-                           min_samples=min_samples,
-                           fallback_mode=fallback_mode)
+    return cnu.get_Fisher2(
+        get_dv,
+        CV=CV,
+        AccuracyBoost=AccuracyBoost,
+        priors=priors,
+        invcov=invcov,
+        min_samples=min_samples,
+        fallback_mode=fallback_mode,
+    )
 
 
-def plot_Fisher(F, mu, F2=None, root=None, select=None, labels=None,
-                names=None, filled=True, flat_priors=None,
-                chain_names=None):
+def plot_Fisher(
+    F,                 # Fisher matrix, or a list of them
+    mu,                # fiducial vector (the Gaussian mean), full length
+    F2=None,           # second Fisher matrix (or list), drawn after F; or None
+    root=None,         # getdist chain root to overlay, or None
+    select=None,       # parameter indices to show; None = all
+    labels=None,       # LaTeX labels; None = FISHER_PARAM_LABELS
+    names=None,        # getdist names; None = FISHER_PARAM_NAMES
+    filled=True,       # True fills the 2D contours
+    flat_priors=None,  # {position in select: (min, max)}; None = defaults
+    chain_names=None,  # legend labels, one per drawn set, or None
+):
     """Draw the Fisher contour triangle via getdist (cnu.plot_Fisher).
 
     labels, names and flat_priors default to this module's
@@ -1233,7 +1651,16 @@ def plot_Fisher(F, mu, F2=None, root=None, select=None, labels=None,
         names = FISHER_PARAM_NAMES
     if flat_priors is None:
         flat_priors = FISHER_FLAT_PRIORS
-    return cnu.plot_Fisher(F, mu, F2=F2, root=root, select=select,
-                           labels=labels, names=names, filled=filled,
-                           flat_priors=flat_priors,
-                           chain_names=chain_names, rng=_FISHER_RNG)
+    return cnu.plot_Fisher(
+        F,
+        mu,
+        F2=F2,
+        root=root,
+        select=select,
+        labels=labels,
+        names=names,
+        filled=filled,
+        flat_priors=flat_priors,
+        chain_names=chain_names,
+        rng=_FISHER_RNG,
+    )
