@@ -1,7 +1,7 @@
 """Project data of the roman_fourier unit tests, bound to the shared harness.
 
 The test machinery is the same in every Cocoa project and lives once in
-external_modules/code/cosmolike_core/cocoa_testing/: frozen-state
+external_modules/code/cosmolike_core/shared_test_units/: frozen-state
 verification, the chi2 pipeline, worker-subprocess isolation (each test
 quantity is computed in a fresh Python process), the race and baryon
 checks, the CFASTPT-vs-FASTPT and Halofit-vs-EE2 comparisons, and the
@@ -9,7 +9,7 @@ terminal reports. This module is the project's "shim": it holds what
 belongs to roman_fourier alone (the examples table of the Fourier-space
 cosmic-shear, 3x2pt and 2x2pt configurations, the TATT point, the
 accuracy knobs, the dataset names and the CFASTPT-vs-FASTPT comparison
-settings), builds one cocoa_testing.CocoaTestHarness from them, and
+settings), builds one shared_test_units.CocoaTestHarness from them, and
 re-exports the harness functions as module-level names.
 
 Re-exporting means an assignment such as `verify_frozen = _H.verify_frozen`:
@@ -58,14 +58,14 @@ _CORE_DIR = os.path.abspath(
 )
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
-import cocoa_testing as _cct
-# cocoa_testing.suites holds the factories that build whole shared
+import shared_test_units as _cct
+# shared_test_units.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
 # their return values to the module-level names pytest collects
-from cocoa_testing import suites as _cct_suites
-# cocoa_testing.freeze is the shared machinery behind the
+from shared_test_units import suites as _cct_suites
+# shared_test_units.freeze is the shared machinery behind the
 # maintainer tool generate_frozen_reference.py
-from cocoa_testing import freeze as _cct_freeze
+from shared_test_units import freeze as _cct_freeze
 
 # ---- the project data ------------------------------------------------------
 

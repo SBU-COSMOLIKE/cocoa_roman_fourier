@@ -75,7 +75,7 @@ import cocoa_test_utils as u
 #
 #     python -m pytest ./projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberGG
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, under the original test class names.
 TestNonLimberGG = u.nonlimber_suite(
@@ -149,7 +149,7 @@ TestNonLimberGG = u.nonlimber_suite(
 #
 #     python -m pytest ./projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberGGL
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, under the original test class names.
 TestNonLimberGGL = u.nonlimber_suite(
@@ -216,7 +216,7 @@ TestNonLimberGGL = u.nonlimber_suite(
 # See assertion 4 of the module docstring.
 DCHI2_MEASURED = 0.02589806764
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, under the original test class names.
 TestNonLimberLowrankGG = u.lowrank_gg_suite(
@@ -235,7 +235,7 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (likelihood keys nonlimber_tolerance_gg = 0.002 and
 # nonlimber_tolerance_gs = 0.01 by default; 0 = no early exit). The
-# shared factory (cosmolike_core/cocoa_testing_suites.py,
+# shared factory (cosmolike_core/shared_test_units/suites.py,
 # nonlimber_tolerance_suite) documents the checks. On example2:
 #
 #     This project's 3x2pt data vector is in Fourier space:
@@ -295,7 +295,7 @@ TestNonLimberTolerance = u.nonlimber_tolerance_suite(
 # non-Limber split).
 #
 # The checks (the shared factory fourier_ss_gs_scale_cut_suite of
-# cosmolike_core/cocoa_testing_suites.py), on the frozen 3x2pt fiducial:
+# cosmolike_core/shared_test_units/suites.py), on the frozen 3x2pt fiducial:
 #   1. window off, the scale-cut drivers against the data-vector path,
 #      bit for bit;
 #   2. C_IR + C_UV = C;
@@ -312,7 +312,7 @@ TestNonLimberTolerance = u.nonlimber_tolerance_suite(
 #
 #     python -m pytest ./projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestSsGsScaleCut
 
-# The shared factory (cosmolike_core/cocoa_testing_suites.py) builds
+# The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here.
 TestSsGsScaleCut = u.fourier_ss_gs_scale_cut_suite(

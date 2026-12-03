@@ -5,7 +5,7 @@ that folder and its subfolders, and calls the functions with the reserved
 names pytest_addoption and pytest_configure at fixed moments (they are
 "hooks"). The file must sit in each project's tests folder, so it cannot
 move; its content is the shared implementation in
-cosmolike_core/cocoa_testing/, bound here the same way
+cosmolike_core/shared_test_units/, bound here the same way
 cocoa_test_utils.py binds the test harness.
 
 --high=1 repeats the CFASTPT-vs-FASTPT sweeps (tests 15-17) at the
@@ -30,7 +30,7 @@ def pytest_addoption(parser):
     """Register --high and --mask on pytest's parser.
 
     The shared implementation and its documentation live in
-    cocoa_testing.conftest_addoption.
+    shared_test_units.conftest_addoption.
 
     Arguments:
       parser = pytest's option parser (supplied by pytest).
@@ -47,7 +47,7 @@ def pytest_configure(config):
     The tests are unittest.TestCase classes, which cannot receive pytest
     fixtures, so the values travel as environment variables. The shared
     implementation and its documentation live in
-    cocoa_testing.conftest_configure.
+    shared_test_units.conftest_configure.
 
     Arguments:
       config = pytest's configuration object (supplied by pytest).

@@ -621,7 +621,7 @@ scores as many $\sigma$ per band.
 
 `test_nonlimber.py` builds the `example2` (3x2pt, NLA,
 Fourier) model once and runs the shared checks of
-`nonlimber_tolerance_suite` (`cosmolike_core/cocoa_testing/projection_suites.py`):
+`nonlimber_tolerance_suite` (`cosmolike_core/shared_test_units/projection_suites.py`):
 the frozen $\chi^2$, the documented defaults and a bit-for-bit tolerance
 round trip (tests 1-2); that tolerance 0 changes nothing, because this
 data vector is Fourier (test 3; test 4 skips); the stencil noise of the
@@ -742,7 +742,7 @@ export OMP_NUM_THREADS=4
 python projects/roman_fourier/tests/compare_emulator_camb.py
 ```
 
-The script uses the shared `cocoa_testing/` machinery. It saves
+The script uses the shared `shared_test_units/` machinery. It saves
 points, vectors, failures and the prediction distance
 $\Delta\chi^2=\delta m^T C^{-1}\delta m$ under
 a timestamped directory below `chains/matter_emulator_points/`. Here
