@@ -24,17 +24,26 @@ From `Cocoa/Readme` instructions:
 > 
 >     [Adapted from Cocoa/set_installation_options.sh shell script]
 >     #export IGNORE_COSMOLIKE_LSST_Y1_CODE=1
+>     #export IGNORE_COSMOLIKE_DES_3PCF_CODE=1
 >     export IGNORE_COSMOLIKE_DES_Y3_CODE=1
 >     #export IGNORE_COSMOLIKE_DESXPLANCK_CODE=1
 >     export IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE=1
 >     #export IGNORE_COSMOLIKE_ROMAN_REAL_CODE=1
->     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
+>     # WARNING: des_y6 is not production ready.
+>     #export IGNORE_COSMOLIKE_DES_Y6_CODE=1
 >     (...)
->     export ROMAN_FOURIER_URL="https://github.com/CosmoLike/cocoa_roman_fourier.git"
+>     # Private CosmoLike projects
+>     #export IGNORE_COSMOLIKE_LSSTY1XDESI_CODE=1
+>     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
+>     # Generic project for testing CosmoLike cluster code.
+>     # DES cluster data are maintained in the DES Y6 project.
+>     export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
+>     (...)
+>     export ROMAN_FOURIER_URL="https://github.com/SBU-COSMOLIKE/cocoa_roman_fourier.git"
 >     export ROMAN_FOURIER_NAME="roman_fourier"
->     export ROMAN_FOURIER_GIT_TAG="v5.05"
+>     export ROMAN_FOURIER_GIT_BRANCH="lowrank_fftlog"
 >
-> Each released project is pinned to a tag. To select another revision, set
+> The shipped file pins each project to a branch. To select another revision, set
 > only one of its `GIT_COMMIT`, `GIT_BRANCH` or `GIT_TAG` keys: a commit takes
 > precedence over a branch, and a branch over a tag.
 

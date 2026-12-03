@@ -210,9 +210,9 @@ default) keeps the contract mask (`roman_example.mask`, 1,359 of the
 not run under `ones` (the Warning below).
 
 > [!NOTE]
-> Before the two-grid upgrade of the fastpt theory block (2026-09)
-> there was no upsampling and the difference reached
-> $\Delta\chi^2 = 87184$ across the prior.
+> Without upsampling (one shared 1,100-point grid, the first row of
+> the table below), the difference reaches $\Delta\chi^2 = 87184$
+> across the prior.
 
 | output table (points) | internal grid (points) | max Δχ² | Runtime / first row |
 |---|---|---|---|
@@ -234,7 +234,7 @@ project; absolute runtimes depend on the machine.
 > land at 0.209, just above the band. cfastpt (`IA_code: 0`)
 > remains the reference implementation.
 
-Measured on 2026-09-23:
+Measured values:
 
 - Test 16 (3x2pt): max $\Delta\chi^2 = 0.1475$ at the defaults and
   $0.1092$ at the pushed camb/cosmolike settings, above cosmic
@@ -292,7 +292,7 @@ modification gate, which compiles the pre-modification build (commit
 `ff59f66`) at test time and scores the installed build against it,
 runs as the lsst_y1 project's test 18 (its `tests/test_ee2.py`); the
 emulator build is project-independent, so that comparison is not
-repeated here. Measured on 2026-09-23:
+repeated here. Measured values:
 
 - Test 18: the fresh and 10th-in-a-row fiducial agree to all eight
   printed decimals.
@@ -335,7 +335,7 @@ down to `internal_accuracyboost: 0.27`.
 #### Why these accuracy defaults? <a name="accuracy_defaults"></a>
 
 The default is `accuracyboost: 2.0` with `pk_z_refinement: 2`. Two grids
-of this project need more than `accuracyboost: 1` (measured 2026-10-01):
+of this project need more than `accuracyboost: 1`:
 
 - The z nodes of the power-spectrum tables. cosmolike interpolates the
   tables linearly in z between their nodes, and at the band centers of
@@ -495,7 +495,7 @@ with
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
 the frozen cosmic-shear fiducial under the default, each alternative
-convention, and the default again. Measured on 2026-09-24:
+convention, and the default again. Measured values:
 
 - default: $\chi^2 = 0.040700$ (the frozen reference exactly).
 - linear: $\Delta\chi^2 = 9.4\times10^{-4}$; Steffen:
@@ -524,14 +524,9 @@ around it.
 Galaxy-galaxy lensing (the test pins $\Delta\chi^2 = 1.2376$ to 5%):
 
 - $\Delta\chi^2 = 1.24$ for the 3x2pt data vector.
-- The pairs with lens bin = source bin carry it (measured 2026-10-01):
+- The pairs with lens bin = source bin carry it:
   (3,3), (2,2), (4,4), (1,1), (5,5), (6,6) with 0.72, 0.70, 0.59,
   0.49, 0.40, 0.21.
-- 1.30 on 2026-09-27, before the band-center correction was computed
-  without cosmolike's 1% early exit, at the two integer multipoles
-  around each band center only, and before the z nodes of the
-  power-spectrum tables were doubled (`pk_z_refinement: 2` on top of
-  `accuracyboost: 2`).
 
 The galaxy-galaxy lensing default is the exact projection: the
 measured $\Delta\chi^2$ is too large to absorb. The shipped data vector
@@ -542,7 +537,7 @@ Galaxy clustering (the test pins $\Delta\chi^2 = 3.4764$ to 5%):
 
 - $\Delta\chi^2 = 3.48$ for the 3x2pt data vector, against 1.24 for
   the same comparison in galaxy-galaxy lensing.
-- The largest contributions (measured 2026-10-01) are lens bins 5, 6,
+- The largest contributions are lens bins 5, 6,
   4, 3 with 1.04, 0.90, 0.82, 0.49 (each bin's block alone).
 
 The clustering default is the exact projection: the measured
@@ -625,7 +620,7 @@ the whitened fourth difference of five evaluations spaced $h = 0.025$
 apart, in $\sqrt{\chi^2}$ units, the jitter one evaluation adds to a
 derivative column.
 
-Measured on 2026-11-18 (OMP 4), $\sigma$ in $\sqrt{\chi^2}$ units:
+Measured with 4 OpenMP threads, $\sigma$ in $\sqrt{\chi^2}$ units:
 
 | stencil noise σ | w₀ | wₐ | `roman_B1_8` |
 |---|---|---|---|
@@ -639,7 +634,7 @@ so it does not come from the non-Limber path; the bound at cap 150 is
 largest $|C_\ell^{\rm FKEM}/C_\ell^{\rm Limber} - 1|$ over the
 lens bins is 4.1e-3 / 2.6e-3 at $\ell$ = 149 / 199. Test 6 allows the
 SVD noise at most 1.1 times FKEM with the galaxy-shear cap matched
-(the 2026-11-19 run is recorded in
+(the run is recorded in
 `tests/nonlimber_matched_caps_20261119.json`).
 
 Run it alone with
