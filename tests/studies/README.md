@@ -60,13 +60,16 @@ python -m pytest projects/roman_fourier/tests/studies/study_nz_reconstruction.py
 or, keeping the results in a chosen folder:
 
 ```bash
-python projects/roman_fourier/tests/studies/run_nz_reconstruction.py --output <folder>
+python projects/roman_fourier/tests/studies/study_nz_reconstruction.py \
+  --output projects/roman_fourier/chains/nz_reconstruction
 ```
 
 To redraw the committed figure without a cosmology calculation:
 
 ```bash
-python projects/roman_fourier/tests/studies/generate_nz_reconstruction_figures.py
+python \
+  external_modules/code/cosmolike_core/cosmolike_notebook_utils/plot_nz_reconstruction.py \
+  projects/roman_fourier/tests/studies/results
 ```
 
 [Comparison record](results/comparison.json), [default settings](results/defaults.json),
