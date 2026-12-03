@@ -49,7 +49,10 @@ import cocoa_test_utils as u
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here.
 TestSsGsScaleCut = u.fourier_ss_gs_scale_cut_suite(
-    u, name="TestSsGsScaleCut", example="example2")
+    u,
+    name="TestSsGsScaleCut",
+    example="example2",
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

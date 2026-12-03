@@ -34,12 +34,21 @@ import cocoa_test_utils as u
 # The shared sequences on this project's examples: example 1 computes
 # cosmic shear (8 source bins), example 2 has 8 lens bins.
 SEQUENCES = u.common_sequences(
-    "fourier", shear_example="example1", lens_example="example2",
-    nsource=8, nlens=8, tatt=True, rebuild_example="example2_2x2pt",
-    baryons=("antilles-2", "baryons_logPkR.h5"))
+    "fourier",
+    shear_example="example1",
+    lens_example="example2",
+    nsource=8,
+    nlens=8,
+    tatt=True,
+    rebuild_example="example2_2x2pt",
+    baryons=("antilles-2", "baryons_logPkR.h5"),
+)
 
 TestSettingSequences = u.setting_sequence_suite(
-    u, name="TestSettingSequences", sequences=SEQUENCES)
+    u,
+    name="TestSettingSequences",
+    sequences=SEQUENCES,
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

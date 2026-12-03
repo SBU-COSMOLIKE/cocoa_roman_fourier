@@ -11,7 +11,9 @@ selects the probe "2x2pt". Cobaya reads the options from combo_2x2pt.yaml
 next to this file.
 """
 
-from cobaya.likelihoods.roman_fourier._cosmolike_prototype_base import _cosmolike_prototype_base
+from cobaya.likelihoods.roman_fourier._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+)
 import cosmolike_roman_fourier_interface as ci
 import numpy as np
 

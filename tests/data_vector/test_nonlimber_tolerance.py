@@ -55,7 +55,9 @@ import cocoa_test_utils as u
 # The bounds below come from this project's measurement (the values
 # are in the comment of the module docstring above).
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
-    u, name="TestNonLimberTolerance", example="example2",
+    u,
+    name="TestNonLimberTolerance",
+    example="example2",
     bias_parameter="roman_B1_8",
     expected_defaults=(0.002, 0.01),
     expected_lmax_nonlimber=200,
@@ -63,7 +65,8 @@ TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     noise_bound=0.005,
     handoff_margin=0.1,
     svd_rule='not_larger',
-    svd_margin=0.1)
+    svd_margin=0.1,
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

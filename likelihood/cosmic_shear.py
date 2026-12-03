@@ -14,7 +14,9 @@ every project, real or Fourier space. Cobaya reads the options from
 cosmic_shear.yaml next to this file.
 """
 
-from cobaya.likelihoods.roman_fourier._cosmolike_prototype_base import _cosmolike_prototype_base
+from cobaya.likelihoods.roman_fourier._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+)
 import cosmolike_roman_fourier_interface as ci
 import numpy as np
 

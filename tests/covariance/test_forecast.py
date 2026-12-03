@@ -54,6 +54,8 @@ def test_forecast_adapter(tmp_path):
     # (36 + 55 + 8) x 15 = 1485 Fourier entries (shear E modes
     # only), in the order (real, Fourier).
     check_project_forecast(
-        interface=ci, survey=survey, expected_sizes=(2025, 1485),
+        interface=ci,
+        survey=survey,
+        expected_sizes=(2025, 1485),
         directory=tmp_path,
     )

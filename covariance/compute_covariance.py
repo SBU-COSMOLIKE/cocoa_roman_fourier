@@ -68,5 +68,8 @@ from cosmolike_notebook_utils.covariance.command_line import run_covariance
 # selects the galaxy/shear layout, not the cluster layout of other projects.
 if __name__ == "__main__":
     run_covariance(
-        interface=ci, survey=survey, default_space="fourier", joint=False,
+        interface=ci,
+        survey=survey,
+        default_space="fourier",
+        joint=False,
     )

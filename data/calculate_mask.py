@@ -33,7 +33,17 @@ N_SRC  = 8     # Number of source tomographic bins
 
 # Galaxy-galaxy lensing (lens, source) pairs left out of the data vector,
 # bins counted from 0: the ggl_exclude list of the likelihood yaml files.
-GGL_EXCLUDE = [[4,0],[5,0],[6,0],[6,1],[6,2],[7,0],[7,1],[7,2],[7,3]]
+GGL_EXCLUDE = [
+    [4,0],
+    [5,0],
+    [6,0],
+    [6,1],
+    [6,2],
+    [7,0],
+    [7,1],
+    [7,2],
+    [7,3],
+]
 
 # Scale cuts: shear keeps every band (l_max_shear = 4000); galaxy-galaxy
 # lensing and clustering keep the bands whose center lies below LMAX_GC.
@@ -49,7 +59,11 @@ N_GGL   = N_LENS * N_SRC - len(GGL_EXCLUDE)         # 55 ggl blocks
 
 # Band centers: the geometric mean of the two log-spaced edges of each band,
 # the multipoles at which cosmolike evaluates the data vector.
-ell_edges = np.logspace(np.log10(L_MIN), np.log10(L_MAX), N_CL + 1)
+ell_edges = np.logspace(
+    np.log10(L_MIN),
+    np.log10(L_MAX),
+    N_CL + 1,
+)
 ell = np.sqrt(ell_edges[1:] * ell_edges[:-1])
 
 # Cosmic shear, no cut. The list holds one row of N_CL ones per shear
@@ -69,12 +83,20 @@ w_mask = np.hstack([gc_cut for i in range(N_LENS)])
 # The three blocks in data-vector order (np.hstack turns the booleans into
 # 1.0 and 0.0). Each output row is "index value": fmt '%d %e' prints the
 # index as an integer and the value in exponent notation (1.000000e+00).
-mask = np.hstack([shear_mask, ggl_mask, w_mask])
-np.savetxt("roman_example.mask",
-  np.column_stack((np.arange(0, len(mask)), mask)),
-  fmt='%d %e')
+mask = np.hstack([
+    shear_mask,
+    ggl_mask,
+    w_mask,
+])
+np.savetxt(
+    "roman_example.mask",
+    np.column_stack((np.arange(0, len(mask)), mask)),
+    fmt='%d %e',
+)
 
 ones = np.ones(len(mask))
-np.savetxt("ones.mask",
-  np.column_stack((np.arange(0, len(ones)), ones)),
-  fmt='%d %e')
+np.savetxt(
+    "ones.mask",
+    np.column_stack((np.arange(0, len(ones)), ones)),
+    fmt='%d %e',
+)
