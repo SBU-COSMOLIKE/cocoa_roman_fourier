@@ -5,7 +5,7 @@ that folder and its subfolders, and calls the functions with the reserved
 names pytest_addoption and pytest_configure at fixed moments (they are
 "hooks"). The file must sit in each project's tests folder, so it cannot
 move; its content is the shared implementation in
-cosmolike_core/cocoa_testing.py, bound here the same way
+cosmolike_core/cocoa_testing/, bound here the same way
 cocoa_test_utils.py binds the test harness.
 
 --high=1 repeats the CFASTPT-vs-FASTPT sweeps (tests 15-17) at the
