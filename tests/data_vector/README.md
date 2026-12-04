@@ -463,12 +463,22 @@ change.
 For 2×2pt, keeping level 0 and doubling both galaxy multipliers gives
 a largest tested distance of 0.020 across the two alignment models.
 Level 1 with unit multipliers also passes for 2×2pt. Neither choice
-qualifies the shear or 3×2pt broad points. Among the nine tested settings,
-level 3 with unit multipliers gives the smallest worst-case distance across
-all six families, 69. These draws therefore leave the required
-postprocessing setting for the joint broad sample unresolved.
+qualifies the shear or 3×2pt broad points.
 
-![Broad-prior prediction distances and native cost for nine quadrature settings](figures/native_integration_candidates.png)
+Each upper-panel marker is the **largest error among ten selected broad-prior
+stress points**, relative to integration level 7. A marker above the dashed
+$`\Delta\chi^2=0.2`$ line means at least one point fails, not that every point
+fails. These are separate from the Fisher-focused MCMC checks.
+
+**Conclusion.** No candidate passes the shear or 3×2pt stress sample, in either
+alignment model. Even level 3 leaves maxima of about 30 for shear and 69 for
+3×2pt; there is therefore no gray band marking an accepted joint candidate.
+Some settings pass 2×2pt alone. A setting accurate enough for shear and joint
+postprocessing across these tails remains unresolved. The separate 25 focused
+points pass all four shear/joint checks (maxima $`7.7\times10^{-4}`$ and
+$`1.5\times10^{-3}`$), supporting the MCMC baseline within that tested region.
+
+<img src="figures/native_integration_candidates.png" width="900" alt="Roman Fourier: worst broad-prior integration errors and runtime relative to level 7">
 
 The lower panel shows the percentage change in mean CosmoLike evaluation time from
 each probe and alignment model’s level-7 reference. Zero means equal time and
