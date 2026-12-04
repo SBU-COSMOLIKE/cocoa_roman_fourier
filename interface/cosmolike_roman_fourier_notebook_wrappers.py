@@ -42,10 +42,10 @@ Three layers of state matter here:
 Every wrapper accepts the same accuracy arguments and combines them as
 the roman_real wrappers do (_set_state): CLAccuracyBoost is multiplied
 by AccuracyBoost, and the integration accuracy grows by
-|3 (CLAccuracyBoost - 1)|. The defaults (every boost 1) are lighter
-than the likelihood yaml files, which run accuracyboost 2 and
-pk_z_refinement 2; the accuracy sections of the notebook measure what
-that costs.
+|3 (CLAccuracyBoost - 1)|. The scalar defaults are lighter than the likelihood YAMLs. The notebook
+uses numerical_accuracy for its explicit MCMC baseline (native boost 2,
+integration level 0, redshift refinement 2) and fisher_accuracy for
+derivatives with both early exits disabled.
 
 Arguments shared by the spectrum wrappers (C_ss_tomo_limber ...
 get_chi2 and the scale-cut wrappers):
@@ -76,6 +76,7 @@ get_chi2 and the scale-cut wrappers):
 
 import os
 import sys
+from contextlib import contextmanager
 
 import numpy as np
 from getdist import IniFile
@@ -180,7 +181,7 @@ _CONFIG = {
     "nonlimber_tolerance_gg": 0.002,
     "nonlimber_tolerance_gs": 0.01,
     # FKEM multipole cap, separate from the low-rank engine cap.
-    "lmax_nonlimber": 200,
+    "lmax_nonlimber": 225,
     # Upper redshift, independent of sampling; matches this project YAML.
     "nonlimber_zmax": 5.0,
     # external_modules/data/roman_fourier is a link to this project's data/
@@ -204,6 +205,7 @@ _CONFIG = {
     "photoz_zmid_convention": 0,
     # C-FAST-PT convolution grid / output grid; 1.0 = equal
     "internal_accuracyboost": 1.0,
+    "pk_z_refinement": 2,
     # the comoving-distance grid of the non-Limber FFTLog integrals
     "nonlimber_accuracyboost": 4.0,
     # 0 = non-Limber below lmax_nonlimber; 1 = Limber everywhere
@@ -216,13 +218,12 @@ _CONFIG = {
     "include_HOD_GX": 0,        # 0 = perturbative galaxy bias
     "include_halo_IA": 0,       # 0 = the init_IA model
     "non_linear_emul": 2,       # 1 = EuclidEmulator2, 2 = halofit
-    # the camb block of EXAMPLE_EVALUATE1.yaml: AccuracyBoost 1.05 and
-    # k_per_logint 15; kmax = 10/Mpc is the likelihood's kmax_boltzmann
-    # (the yaml's camb kmax of 7.5 sits below it). cnu.get_camb_cosmology
-    # scales all three with its CAMB boost.
+    # Ordinary CAMB uses boost 1.05, ten transfer samples per log
+    # interval and kmax = 10/Mpc. The likelihood can request a larger
+    # power range when its native grid is refined.
     "camb_accuracy_boost": 1.05,
     "camb_kmax": 10.0,
-    "camb_k_per_logint": 15,
+    "camb_k_per_logint": 10,
 }
 
 # filled by init_cosmolike: the HDF5 file with every hydro simulation of
@@ -231,6 +232,67 @@ _CONFIG = {
 # Python process without them)
 allsims = None
 _DATA_LOADED = False
+
+
+# A derivative can refine the CAMB grids and native quadratures independently.
+_NUMERICAL_ACCURACY = None
+_DERIVATIVE_MODE = False
+
+
+@contextmanager
+def numerical_accuracy(settings, derivatives=False):
+    """Apply literal numerical controls for predictions or derivatives.
+
+    settings contains native_global_boost, integration, radial,
+    CAMB_AccuracyBoost, CAMB_transfer_kmax, CAMB_k_per_logint and
+    CAMB_lens_potential_accuracy. The measured bands and non-Limber cap
+    stay fixed. Pass AccuracyBoost=1 inside this scope. derivatives=True
+    disables both early exits until the scope ends. Nested scopes restore
+    their enclosing controls, including after an error. Without an enclosing
+    scope, restore the initialized native boost 1 and integration level 0.
+    Initialize the survey before entering the scope.
+    """
+    global _NUMERICAL_ACCURACY, _DERIVATIVE_MODE
+    previous = _NUMERICAL_ACCURACY
+    previous_derivative = _DERIVATIVE_MODE
+    _NUMERICAL_ACCURACY = dict(settings)
+    _DERIVATIVE_MODE = derivatives or previous_derivative
+    try:
+        ci.init_nonlimber_accuracy_boost(nonlimber_boost=settings["radial"])
+        ci.init_accuracy_boost(
+            accuracy_boost=settings["native_global_boost"],
+            integration_accuracy=settings["integration"],
+        )
+        if _DERIVATIVE_MODE:
+            with nonlimber_derivative_mode(
+                interface=ci,
+                production_gg=0.0 if previous_derivative else _CONFIG["nonlimber_tolerance_gg"],
+                production_gs=0.0 if previous_derivative else _CONFIG["nonlimber_tolerance_gs"],
+            ):
+                yield
+        else:
+            yield
+    finally:
+        _NUMERICAL_ACCURACY = previous
+        _DERIVATIVE_MODE = previous_derivative
+        if previous is None:
+            ci.init_nonlimber_accuracy_boost(
+                nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
+            )
+            ci.init_accuracy_boost(accuracy_boost=1.0, integration_accuracy=0)
+        else:
+            ci.init_nonlimber_accuracy_boost(nonlimber_boost=previous["radial"])
+            ci.init_accuracy_boost(
+                accuracy_boost=previous["native_global_boost"],
+                integration_accuracy=previous["integration"],
+            )
+
+
+@contextmanager
+def fisher_accuracy(settings):
+    """Apply literal controls with both early exits off for every stencil."""
+    with numerical_accuracy(settings, derivatives=True):
+        yield
 
 
 def configure(**overrides):
@@ -490,6 +552,9 @@ def _set_state(
     Raises:
       ValueError when baryon_sims is given but no HDF5 file is known.
     """
+    explicit = _NUMERICAL_ACCURACY is not None
+    if explicit and 1.0 != AccuracyBoost:
+        raise ValueError("Use AccuracyBoost=1 inside numerical_accuracy or fisher_accuracy.")
     ci.init_nonlimber_zmax(zmax=float(_CONFIG["nonlimber_zmax"]))
     if kmax is None:
         kmax = _CONFIG["camb_kmax"]
@@ -499,6 +564,18 @@ def _set_state(
         CAMBAccuracyBoost = _CONFIG["camb_accuracy_boost"]
     if non_linear_emul is None:
         non_linear_emul = _CONFIG["non_linear_emul"]
+    lens_accuracy = 1.0
+    # Scalar illustration calls retain their original power-table grid.
+    # Explicit numerical settings use the likelihood's local refinement.
+    z_refinement = 1
+    if explicit:
+        z_refinement = _CONFIG["pk_z_refinement"]
+        CLAccuracyBoost = _NUMERICAL_ACCURACY["native_global_boost"]
+        CLIntegrationAccuracy = _NUMERICAL_ACCURACY["integration"]
+        CAMBAccuracyBoost = _NUMERICAL_ACCURACY["CAMB_AccuracyBoost"]
+        kmax = _NUMERICAL_ACCURACY["CAMB_transfer_kmax"]
+        k_per_logint = _NUMERICAL_ACCURACY["CAMB_k_per_logint"]
+        lens_accuracy = _NUMERICAL_ACCURACY["CAMB_lens_potential_accuracy"]
     if allsims_file is None:
         allsims_file = allsims
     if baryon_sims is not None and allsims_file is None:
@@ -534,13 +611,20 @@ def _set_state(
         CAMBAccuracyBoost=CAMBAccuracyBoost,
         CLAccuracyBoost=CLAccuracyBoost,
         non_linear_emul=non_linear_emul,
+        camb_grid_reference_boost=1.05,
+        explicit_accuracy=explicit,
+        lens_potential_accuracy=lens_accuracy,
+        pk_z_refinement=z_refinement,
     )
     ci.set_omp_threads(n=COSMOLIKE_OMP_THREADS)
     # the accuracy rule shared by every wrapper: the overall boost
     # multiplies the cosmolike boost, and the integration accuracy grows
     # with it
-    CLAccuracyBoost = CLAccuracyBoost*AccuracyBoost
-    CLIntegrationAccuracy = max(0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)))
+    if not explicit:
+        CLAccuracyBoost = CLAccuracyBoost*AccuracyBoost
+        CLIntegrationAccuracy = max(
+            0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)),
+        )
     ci.init_photoz_histogram_akima(
         enabled=int(_CONFIG["photoz_histogram_akima"]),
         preparation_factor=int(_CONFIG["photoz_histogram_akima_factor"]),
@@ -1356,20 +1440,17 @@ FISHER_PARAM_LABELS = [
     r"m_\mathrm{roman}^7", r"m_\mathrm{roman}^8",
 ]
 
-# Flat priors {index: (min, max)} of EXAMPLE_EVALUATE1.yaml on the
-# parameters without Gaussian priors (As_1e9, ns, H0, omegab, omegam, w0,
-# wa and the two NLA numbers); they truncate the getdist sample clouds, so
-# the contours stay inside them. The yaml samples w0 in [-3, -0.01] and
-# w0 + wa in [-5, -0.01]; at the fiducial w0 = -1 the second range is wa
-# in [-4, 0.99].
+# Independent plotting boxes of the sampled cosmology and NLA parameters.
+# The w_a box encloses w0pwa-w; the coupled w0pwa prior requires a separate
+# cut when generating a posterior-focused sample.
 FISHER_FLAT_PRIORS = {
-    0: (0.5, 5),
-    1: (0.87, 1.07),
-    2: (55.0, 91.0),
+    0: (1.0, 3.5),
+    1: (0.89, 1.04),
+    2: (55.0, 85.0),
     3: (0.03, 0.07),
-    4: (0.1, 0.9),
-    5: (-3.0, -0.01),
-    6: (-4.0, 0.99),
+    4: (0.2, 0.475),
+    5: (-2.0, -0.01),
+    6: (-2.99, 1.6),
     7: (-5.0, 5.0),
     8: (-5.0, 5.0),
 }
@@ -1429,7 +1510,9 @@ def get_dv(
               it. The native integration level becomes
               int(abs(3*(AccuracyBoost - 1))), so AccuracyBoost = 1 keeps
               level 0. The Fourier multipole bins and the non-Limber cap
-              keep their initialization settings.
+              keep their initialization settings. In numerical_accuracy or fisher_accuracy, pass
+              1.0: that scope supplies literal CAMB and native settings,
+              including the local power-table redshift refinement.
 
     Returns:
       1D float64 array: the masked data vector (zeros where the mask
@@ -1471,6 +1554,9 @@ def get_dv(
         A2=A2_FID,
         BTA=BTA_FID,
     )
+    # Explicit scopes supply either prediction or derivative tolerances.
+    if _NUMERICAL_ACCURACY is not None:
+        return np.array(ci.compute_data_vector_masked(), dtype=np.float64)
     # A stencil must not change its stopping multipole between points.
     # Restore configured bases, not the accuracy-scaled getter values.
     with nonlimber_derivative_mode(
@@ -1490,6 +1576,8 @@ def get_ddv(
     """Return the derivative of get_dv along one parameter (cnu.get_ddv).
 
     Five-point finite-difference stencil with relative step h around CV.
+    In fisher_accuracy, zero-centered Gaussian nuisance parameters use
+    an absolute step of one tenth of their individual prior width.
 
     Arguments:
       index = position of the parameter in the FISHER_PARAM_NAMES layout.
@@ -1503,13 +1591,21 @@ def get_ddv(
     """
     if CV is None:
         CV = FISHER_PARAM_FID
-    return cnu.get_ddv(
-        get_dv,
-        index=index,
-        h=h,
-        CV=CV,
-        AccuracyBoost=AccuracyBoost,
-    )
+    if (_NUMERICAL_ACCURACY is not None and index in FISHER_GAUSSIAN_PRIORS
+            and np.isclose(CV[index], 0.0, atol=1e-12)):
+        h = 0.1 * FISHER_GAUSSIAN_PRIORS[index][1]
+    with nonlimber_derivative_mode(
+        interface=ci,
+        production_gg=0.0 if _DERIVATIVE_MODE else _CONFIG["nonlimber_tolerance_gg"],
+        production_gs=0.0 if _DERIVATIVE_MODE else _CONFIG["nonlimber_tolerance_gs"],
+    ):
+        return cnu.get_ddv(
+            get_dv,
+            index=index,
+            h=h,
+            CV=CV,
+            AccuracyBoost=AccuracyBoost,
+        )
 
 
 def get_Fisher(
@@ -1579,14 +1675,19 @@ def get_ddv_dkit(
     """
     if CV is None:
         CV = FISHER_PARAM_FID
-    return cnu.get_ddv_dkit(
-        get_dv,
-        index=index,
-        CV=CV,
-        AccuracyBoost=AccuracyBoost,
-        min_samples=min_samples,
-        fallback_mode=fallback_mode,
-    )
+    with nonlimber_derivative_mode(
+        interface=ci,
+        production_gg=0.0 if _DERIVATIVE_MODE else _CONFIG["nonlimber_tolerance_gg"],
+        production_gs=0.0 if _DERIVATIVE_MODE else _CONFIG["nonlimber_tolerance_gs"],
+    ):
+        return cnu.get_ddv_dkit(
+            get_dv,
+            index=index,
+            CV=CV,
+            AccuracyBoost=AccuracyBoost,
+            min_samples=min_samples,
+            fallback_mode=fallback_mode,
+        )
 
 
 def get_Fisher2(
@@ -1612,15 +1713,20 @@ def get_Fisher2(
         priors = FISHER_GAUSSIAN_PRIORS
     if invcov is None:
         invcov = ci.get_inv_cov_masked()
-    return cnu.get_Fisher2(
-        get_dv,
-        CV=CV,
-        AccuracyBoost=AccuracyBoost,
-        priors=priors,
-        invcov=invcov,
-        min_samples=min_samples,
-        fallback_mode=fallback_mode,
-    )
+    with nonlimber_derivative_mode(
+        interface=ci,
+        production_gg=0.0 if _DERIVATIVE_MODE else _CONFIG["nonlimber_tolerance_gg"],
+        production_gs=0.0 if _DERIVATIVE_MODE else _CONFIG["nonlimber_tolerance_gs"],
+    ):
+        return cnu.get_Fisher2(
+            get_dv,
+            CV=CV,
+            AccuracyBoost=AccuracyBoost,
+            priors=priors,
+            invcov=invcov,
+            min_samples=min_samples,
+            fallback_mode=fallback_mode,
+        )
 
 
 def plot_Fisher(
