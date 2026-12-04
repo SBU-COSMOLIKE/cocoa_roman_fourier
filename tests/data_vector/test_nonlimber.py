@@ -344,6 +344,7 @@ if "__main__" == __name__:
         # joint ΛCDM example. Derivatives use the measured higher settings.
         study = BiasStudy(
             likelihood="roman_fourier.combo_3x2pt",
+            survey_name="Roman Fourier",
             linear_names=tuple(f"roman_B1_{i}" for i in range(1, 9)),
             bias_names=tuple(f"roman_B2_{i}" for i in range(1, 9)),
             dimension=39,
