@@ -10,26 +10,22 @@ The Roman Fourier tests and optional studies are organized as follows.
   compare n(z) reconstructions and numerical accuracy, with plots and
   $\Delta\chi^2$ results. Run them separately from the routine tests.
 
-Read this page, then the guide of each sector. The stored snapshot under
-`frozen/` feeds the data-vector checks; the covariance checks need the
-covariance build:
-
 ```mermaid
-flowchart TD
-  A["tests/README.md: both sectors"] --> B["data_vector/README.md: likelihood checks"]
-  A --> C["covariance/README.md: forecast checks"]
-  G["generate_frozen_reference.py"] --> F["frozen/ and manifest_sha256.json"]
-  F --> B
-  K["Covariance build"] --> C
+flowchart TB
+  A["tests/README.md: run both sectors"] --> B["data_vector/README.md"]
+  A --> C["covariance/README.md"]
+  B --> D["frozen/ + manifest_sha256.json: pinned inputs"]
+  D --> E["Asserted checks: Δχ² drift, race conditions, caches"]
+  D --> F["Advisory reports: accuracy, HMCode2020 vs EE2, emulators"]
+  C --> G["Covariance build enabled"]
+  G --> H["Covariance checks: algebra, quadrature, production"]
 ```
 
-The data-vector sector includes the setting-sequence tests
-(`data_vector/test_cache_consistency.py`): they change cosmolike
-settings in one process, as a notebook does between evaluations, and
-compare every result bit for bit with a separate process that saw only
-the final settings. A change the loaded data layout cannot follow must
-stop with a clear message instead of returning numbers computed from
-the earlier settings.
+Frozen regressions read `frozen/`; numerical scans also use saved
+parameter tables and hybrid checks read the production YAMLs. The
+[data-vector guide](data_vector/README.md#cache_ladder) shows how to
+compare cached and fresh predictions. The covariance sector builds
+independent inputs and requires the covariance-enabled project.
 
 # Table of contents
 
@@ -52,7 +48,7 @@ another project's same-named test helpers.
 source start_cocoa.sh
 ```
 
-**Step :two:** Use the [thread setup](data_vector/README.md#run_tests) and run the data-vector sector.
+**Step :two:** run the data-vector sector.
 
 ```bash
 python -m pytest ./projects/roman_fourier/tests/data_vector
@@ -109,14 +105,20 @@ python ./projects/roman_fourier/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 python ./projects/roman_fourier/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
 ```
 
+The emulator repository tests CMB temperature and polarization spectra against
+CAMB using the cropped Planck likelihood.
+[Run the CMB spectrum comparison](https://github.com/SBU-COSMOLIKE/emulators_code/blob/main/test/README.md).
+
 ## Slower numerical checks <a name="slower_checks"></a>
 
-- [MCMC accuracy](data_vector/README.md#native_integration_accuracy)
-  compares integration controls first, then checks the combined native and
-  CAMB settings at a fiducial and across parameter space.
-- [Non-Limber cap comparison](data_vector/README.md#nonlimber_checks)
-  isolates the multipole handoff in the Fourier galaxy spectra.
-- [Hybrid-emulator accuracy](data_vector/README.md#hybrid-emulator-accuracy-test)
-  measures differences between complete EMUL2 and CAMB survey predictions.
-- [Fisher convergence](data_vector/README.md#fom-convergence) checks
-  derivatives separately using a complete baseline and selected refinements.
+Two slower numerical checks have their own sections in the data-vector guide:
+
+- [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
+  compares EMUL2 and CAMB at 25 broad and 25 focused joint cosmology–nuisance draws per
+  probe. The guide gives the measurements, figures and procedure for
+  [regenerating the Fisher references](data_vector/README.md#fisher_reference_regeneration).
+- [FoM convergence](data_vector/README.md#fom-convergence)
+  explains how the quick screen and short global ladder test finite differences
+  with both early exits disabled. The standard forecast varies CPL at
+  $w_0=-1,w_a=0$. Its full baseline supports three targets, including
+  the amplitude–matter constraint with dark energy fixed.
