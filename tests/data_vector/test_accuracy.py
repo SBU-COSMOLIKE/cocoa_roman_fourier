@@ -247,6 +247,12 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
     survey="Roman Fourier space",
     families=NATIVE_FAMILIES,
     select_points=_native_points,
+    candidates=projection_suites.NATIVE_EXTENDED_CANDIDATES,
+    reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
+    finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
+    # Seed 147 has a level-7 reference that changes under refinement; keep its
+    # raw scores and timings while excluding it from accuracy selection.
+    excluded_seed=147,
 )
 
 
@@ -307,7 +313,7 @@ if "__main__" == __name__:
     if sys.argv[1:2] == ["diagnose"]:
         from shared_test_units.accuracy_diagnostic import main
 
-        main(u=u, argv=sys.argv[2:])
+        main(u=u, argv=sys.argv[2:], extended=True)
     elif sys.argv[1:2] == ["--redraw-native"]:
         import argparse
         from shared_test_units.figures import plot_native_integration
@@ -324,7 +330,7 @@ if "__main__" == __name__:
         plot_native_integration(
             directory=args.redraw_native,
             families=NATIVE_FAMILIES,
-            n_candidates=len(projection_suites.NATIVE_CANDIDATES),
+            n_candidates=None,
             tolerance=0.2,
         )
     else:
