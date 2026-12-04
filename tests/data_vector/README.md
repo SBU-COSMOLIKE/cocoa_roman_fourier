@@ -1034,10 +1034,12 @@ each alternative and the default again.
 
 | Convention | Result |
 | --- | --- |
-| default | reproduces the [frozen reference score](../frozen/reference_chi2.json) |
-| linear | $`\Delta\chi^2 = 9.1\times10^{-4}`$ |
-| Steffen | $`\Delta\chi^2 = 2.8\times10^{-6}`$ |
+| default | $`\chi^2 = 3.41\times10^{-5}`$, the [frozen reference](../frozen/reference_chi2.json) |
+| linear | $`\Delta\chi^2 = 9.07\times10^{-4}`$ |
+| Steffen | $`\Delta\chi^2 = 2.77\times10^{-6}`$ |
 | Z_MID | $`\Delta\chi^2 = 3.3`$ |
+
+[Saved measured values](figures/photoz_conventions_example1.json)
 
 Either interpolant change is far below the survey's statistical
 precision; the half-bin z-column reading is the one convention that
