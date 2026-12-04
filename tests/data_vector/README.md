@@ -1153,7 +1153,8 @@ python -m pytest -s -v \
 ```
 
 The distance, 0.026, reproduces the saved value within the existing
-margin. It tests that pair of configurations; the cap-225 versus cap-400
+margin. [Saved fiducial comparison](figures/nonlimber_lowrank_fiducial.json)
+It tests that pair of configurations; the cap-225 versus cap-400
 figure below uses FKEM in both calculations.
 
 #### Cap comparison <a name="nonlimber_caps"></a>
