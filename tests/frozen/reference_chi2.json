@@ -1,13 +1,13 @@
 {
   "_meta": {
     "chi2_tolerance": 0.2,
-    "generated_utc": "2026-12-01T16:47:25Z",
-    "omp_num_threads": "4"
+    "generated_utc": "2026-12-04T00:43:35Z",
+    "omp_num_threads": "2"
   },
-  "example1_nla": 3.4310746876887405e-05,
-  "example1_tatt": 3.44612115256464e-05,
-  "example2_2x2pt_nla": 5.022802626817515e-12,
-  "example2_2x2pt_tatt": 4.943930688727704e-12,
-  "example2_nla": 4.5040207664543776e-11,
-  "example2_tatt": 3.906033581006281e-11
+  "example1_nla": 3.41477635701393e-05,
+  "example1_tatt": 1.4766701126153667e-11,
+  "example2_2x2pt_nla": 0.0008510671912689892,
+  "example2_2x2pt_tatt": 5.332175522462598e-12,
+  "example2_nla": 0.0008980057520363804,
+  "example2_tatt": 3.776279807565172e-11
 }

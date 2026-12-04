@@ -1,0 +1,377 @@
+{
+  "probe": "joint",
+  "matching_EMUL2_example": "EXAMPLE_EMUL2_EVALUATE2.yaml",
+  "source_sha256": "80b9eef10b48431d8c1c1e826f2b42f2db42ccba0381459577a447f34978f87e",
+  "original_sha256": "657b182ee09d86cb9e4369c076b21da5bc4f775440adceb29539b43714104046",
+  "weighted_CPL_catalogue_sha256": "4febc8d326a6859a40f21481ca8c8e4777eced400fe3a8e0d2036b53635a7ca8",
+  "CPL_Fisher_sha256": "fcb2c34578c89948d42170edbb14f625a61fbe2b49adc526f879513040da18d1",
+  "weighted_sequence_seed": 10137,
+  "table": "focused_25_emulator.txt",
+  "chosen_sha256": "1498f4f70eaa8499a8542a537349cd28385b407ce0e855a146f7a196a236b08f",
+  "training_priors": {
+    "emulator_omegabh2_cap": "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf",
+    "emulator_ns_cap": "lambda ns: 0.0 if ns <= 1.0625 else -np.inf",
+    "emulator_w_cap": "lambda w: 0.0 if w >= -1.35 else -np.inf",
+    "emulator_w0pwa_cap": "lambda w0pwa: 0.0 if w0pwa <= -0.7 else -np.inf"
+  },
+  "CAMB_sigma8_window": [
+    0.6,
+    1.0
+  ],
+  "native_source_unchanged": true,
+  "initial_rows": [
+    {
+      "catalogue_index": 248481,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8360221309943292
+    },
+    {
+      "catalogue_index": 294430,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8237769118229857
+    },
+    {
+      "catalogue_index": 98136,
+      "eligible": false,
+      "training_prior_eligible": false,
+      "sigma8": null
+    },
+    {
+      "catalogue_index": 184278,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8265224062100461
+    },
+    {
+      "catalogue_index": 233667,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8193039005658961
+    },
+    {
+      "catalogue_index": 285134,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8237025693414193
+    },
+    {
+      "catalogue_index": 48562,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8317070646334667
+    },
+    {
+      "catalogue_index": 189224,
+      "eligible": false,
+      "training_prior_eligible": false,
+      "sigma8": null
+    },
+    {
+      "catalogue_index": 128921,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8116319427055779
+    },
+    {
+      "catalogue_index": 495945,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8146509015738779
+    },
+    {
+      "catalogue_index": 404043,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.826463612912964
+    },
+    {
+      "catalogue_index": 476712,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8251089484437227
+    },
+    {
+      "catalogue_index": 32687,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8389312558617301
+    },
+    {
+      "catalogue_index": 55596,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8197132581409383
+    },
+    {
+      "catalogue_index": 95497,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8230914243135157
+    },
+    {
+      "catalogue_index": 343600,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8387369778169248
+    },
+    {
+      "catalogue_index": 113096,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8251241113044623
+    },
+    {
+      "catalogue_index": 332168,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8165496828647477
+    },
+    {
+      "catalogue_index": 125427,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8290033603522277
+    },
+    {
+      "catalogue_index": 99412,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8161237730957661
+    },
+    {
+      "catalogue_index": 96389,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8065103595808205
+    },
+    {
+      "catalogue_index": 424716,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8306250425352781
+    },
+    {
+      "catalogue_index": 318302,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8238502244635085
+    },
+    {
+      "catalogue_index": 79963,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8277182111549897
+    },
+    {
+      "catalogue_index": 28778,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8070998830736147
+    }
+  ],
+  "selected_rows": [
+    {
+      "catalogue_index": 248481,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8360221309943292
+    },
+    {
+      "catalogue_index": 294430,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8237769118229857
+    },
+    {
+      "catalogue_index": 74433,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8277812737394061
+    },
+    {
+      "catalogue_index": 184278,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8265224062100461
+    },
+    {
+      "catalogue_index": 233667,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8193039005658961
+    },
+    {
+      "catalogue_index": 285134,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8237025693414193
+    },
+    {
+      "catalogue_index": 48562,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8317070646334667
+    },
+    {
+      "catalogue_index": 85506,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8408984230090835
+    },
+    {
+      "catalogue_index": 128921,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8116319427055779
+    },
+    {
+      "catalogue_index": 495945,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8146509015738779
+    },
+    {
+      "catalogue_index": 404043,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.826463612912964
+    },
+    {
+      "catalogue_index": 476712,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8251089484437227
+    },
+    {
+      "catalogue_index": 32687,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8389312558617301
+    },
+    {
+      "catalogue_index": 55596,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8197132581409383
+    },
+    {
+      "catalogue_index": 95497,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8230914243135157
+    },
+    {
+      "catalogue_index": 343600,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8387369778169248
+    },
+    {
+      "catalogue_index": 113096,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8251241113044623
+    },
+    {
+      "catalogue_index": 332168,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8165496828647477
+    },
+    {
+      "catalogue_index": 125427,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8290033603522277
+    },
+    {
+      "catalogue_index": 99412,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8161237730957661
+    },
+    {
+      "catalogue_index": 96389,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8065103595808205
+    },
+    {
+      "catalogue_index": 424716,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8306250425352781
+    },
+    {
+      "catalogue_index": 318302,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8238502244635085
+    },
+    {
+      "catalogue_index": 79963,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8277182111549897
+    },
+    {
+      "catalogue_index": 28778,
+      "eligible": true,
+      "training_prior_eligible": true,
+      "sigma8": 0.8070998830736147
+    }
+  ],
+  "unchanged_rows": 23,
+  "replacements": [
+    {
+      "slot": 3,
+      "removed": {
+        "catalogue_index": 98136,
+        "eligible": false,
+        "training_prior_eligible": false,
+        "sigma8": null
+      },
+      "replacement": {
+        "catalogue_index": 74433,
+        "eligible": true,
+        "training_prior_eligible": true,
+        "sigma8": 0.8277812737394061
+      },
+      "proposal_one_based": 26,
+      "exclusion_cuts": [
+        {
+          "parameter": "w0pwa",
+          "value": -0.6837938510146255,
+          "maximum": -0.7
+        }
+      ]
+    },
+    {
+      "slot": 8,
+      "removed": {
+        "catalogue_index": 189224,
+        "eligible": false,
+        "training_prior_eligible": false,
+        "sigma8": null
+      },
+      "replacement": {
+        "catalogue_index": 85506,
+        "eligible": true,
+        "training_prior_eligible": true,
+        "sigma8": 0.8408984230090835
+      },
+      "proposal_one_based": 27,
+      "exclusion_cuts": [
+        {
+          "parameter": "w0pwa",
+          "value": -0.6270864859451157,
+          "maximum": -0.7
+        }
+      ]
+    }
+  ],
+  "scope": "Fixed E5 input rows only. The native Fisher-focused table is unmodified.",
+  "source_weighted_sequence": "shared_test_units.emulator.draw_matter_emulator_focused_points; positive bounded Fisher weights, sampled without replacement; the first 25 reproduce focused_25_joint.txt."
+}

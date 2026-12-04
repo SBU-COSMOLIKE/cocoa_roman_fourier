@@ -4,14 +4,11 @@
   "point": {
     "As_1e9": 2.1,
     "H0": 67.32,
-    "mnu": 0.06,
     "ns": 0.96605,
     "omegab": 0.04,
     "omegam": 0.3,
     "roman_A1_1": 0.6,
     "roman_A1_2": -1.5,
-    "roman_A2_1": 0.0,
-    "roman_A2_2": -1.51541,
     "roman_B1_1": 1.4,
     "roman_B1_2": 1.5,
     "roman_B1_3": 1.6,
@@ -20,7 +17,6 @@
     "roman_B1_6": 1.9,
     "roman_B1_7": 2.0,
     "roman_B1_8": 2.1,
-    "roman_BTA_1": 0.0,
     "roman_DZ_S1": 0.0,
     "roman_DZ_S2": 0.0,
     "roman_DZ_S3": 0.0,
@@ -36,9 +32,7 @@
     "roman_M5": 0.0,
     "roman_M6": 0.0,
     "roman_M7": 0.0,
-    "roman_M8": 0.0,
-    "w": -1.0,
-    "w0pwa": -1.0
+    "roman_M8": 0.0
   },
   "input_files": {
     "source_file": {
@@ -59,26 +53,26 @@
     },
     "data_vector_file": {
       "name": "roman_example.datavector",
-      "sha256": "a6c5bb18b139c1b7a2b8e46ef47110b134662d94ae12ed2b9d35fc884de25b6b"
+      "sha256": "2333c8bf039af57af446ab0edc30524dd37b70759e1fc645bc6b794aa529c7bb"
     }
   },
   "accuracyboost": 5.0,
   "integration_accuracy": 7,
-  "defaults_yaml_sha256": "2d016fec30b29005257959029ea4be34276f2177c0ed7ac5702893271b8de962",
-  "interface_sha256": "b59e76dc959c2a84421241fb44b468aa6c26f7d125342d18a88eb88103c59dfe",
-  "study_sha256": "ec356f5fe96ce3c418449392057aba238f77378e798274e807d4f70ff95d821c",
+  "defaults_yaml_sha256": "5cc04434f30ddd3d86bc3b452c283e488aa82c3d60b630b86781bf7816598acf",
+  "interface_sha256": "2836eee2f50f3612e74ab7c75c5df21b2465ae9c30e7d87e2cd5d1e8893df97f",
+  "study_sha256": "e7e0af5f4bc5e5aea8f98eeffdc8727dee522abadf9362fb430d6196159af081",
   "delta_chi2": {
-    "original_to_three": 0.3884213594514962,
-    "three_to_five": 0.030660172288317827,
-    "three_to_seven": 0.06344007635122924,
-    "five_to_seven": 0.00603868590926878
+    "original_to_three": 0.3716061329355261,
+    "three_to_five": 0.02690939192181256,
+    "three_to_seven": 0.05525210535751029,
+    "five_to_seven": 0.005058981637954094
   },
-  "elapsed_seconds": 13.612626958056353,
+  "elapsed_seconds": 43.29151216708124,
   "thread_environment": {
-    "OMP_NUM_THREADS": "8",
+    "OMP_NUM_THREADS": "2",
     "OPENBLAS_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1",
     "VECLIB_MAXIMUM_THREADS": "1"
   },
-  "inverse_covariance_sha256": "03d0d65b0a88456c7475562907cdf51d6bd1c110ebe84f36fb167e09f0097f8b"
+  "inverse_covariance_sha256": "ec50bbf5b036138ead688949fc60267dff8b91628f2563e0d0235a13c1352b5d"
 }

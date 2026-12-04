@@ -613,6 +613,24 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       py::return_value_policy::move
     );
 
+  m.def("get_mask",
+      []()->std::vector<int> {
+        return arma::conv_to<std::vector<int>>::from(
+            cosmolike_interface::IP::get_instance().get_mask());
+      },
+      "Return the active survey mask in full data-vector order",
+      py::return_value_policy::move
+    );
+
+  m.def("get_dv_masked",
+      []()->std::vector<double> {
+        return arma::conv_to<std::vector<double>>::from(
+            cosmolike_interface::IP::get_instance().get_dv_masked());
+      },
+      "Return the observed survey vector with masked entries set to zero",
+      py::return_value_policy::move
+    );
+
   m.def("get_inv_cov_masked",
       []()->arma::Mat<double> {
         return cosmolike_interface::IP::get_instance().get_inv_cov_masked();

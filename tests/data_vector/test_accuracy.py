@@ -1,53 +1,20 @@
-"""Accuracy advisory checks A1-A6: default vs high-accuracy settings.
+"""Check numerical accuracy of the Roman Fourier-space predictions.
 
-Every reference in this suite is computed with the examples' default
-numerical settings. These checks answer: how much numerical error do
-those defaults carry? Each one re-evaluates a frozen configuration at
-its frozen point with the numerical knobs pushed beyond the defaults
-(cosmolike: accuracyboost 3 instead of 2, internal_accuracyboost 2,
-integration_accuracy 10, kmax_boltzmann 40; CAMB: AccuracyBoost 2.0,
-k_per_logint 50, kmax 50; the exact values live in
-cocoa_test_utils.HIGH_ACCURACY_LIKELIHOOD and
-HIGH_ACCURACY_CAMB_EXTRA_ARGS) and reports
+One scan varies a single numerical setting at the joint NLA fiducial.
+Six checks compare MCMC and refined predictions for cosmic shear, 2×2pt
+and 3×2pt under NLA and TATT. The measured quantity is the quadratic
+prediction distance delta.T @ precision @ delta on the retained data.
 
-    delta chi2 = chi2(high accuracy) - chi2(default, frozen)
+The combined accuracy check reports the 50 broad-prior draws. It requires
+25 complete draws inside the conditional 31D ΛCDM Fisher region to meet
+the strict prediction-distance threshold of 0.2. The separate native integration
+scan holds CAMB fixed and compares nine quadratures with level 7 at five
+high-clustering-amplitude draws and five additional high-alignment-exponent
+draws. Distances outside the target on this stress sample are advisory.
 
-The checks are advisory: they print the number and assert nothing,
-because how much numerical error an analysis tolerates is a judgment
-call. The six checks cover the three probes with both intrinsic-alignment
-(IA) models, NLA (nonlinear alignment) and TATT (tidal alignment and
-tidal torquing):
+Run from activated Cocoa:
 
-  A1. cosmic shear (example1), NLA      A2. cosmic shear, TATT
-  A3. 2x2pt (example2_2x2pt), NLA       A4. 2x2pt, TATT
-  A5. 3x2pt (example2), NLA             A6. 3x2pt, TATT
-
-The TATT checks evaluate against their configuration's TATT-generated
-data vector (written at freeze time), so the chi2 sits at a minimum and
-the delta is a stable, quadratic response instead of a linear one. Before
-A1-A6, test_a0 raises one knob at a time (the KNOB lines of the output).
-
-Two more checks live in this file. test_ax99_nmodels (the N-random-models
-check) repeats the default-vs-high comparison at 50 points drawn from the
-priors of EXAMPLE_EVALUATE2.yaml (3x2pt, NLA). Its high-accuracy vectors
-are read from frozen/nmodels_example2.npz, and each delta is the
-quadratic distance (d_default - d_high)^T C^-1 (d_default - d_high)
-between the two predictions at the same point, C being the masked survey
-covariance. It is advisory too: cocoa_test_utils sets no NMODELS_LIMIT.
-TestAccuracyBoundaries runs in seconds: it checks that the compiled
-library accepts every valid integration_accuracy level and stops with a
-clear message outside [-126, 126].
-
-A high-accuracy evaluation takes minutes, not seconds: the whole file
-is far slower than the rest of the suite. To run only this file (from
-the Cocoa/ folder, cocoa environment active, start_cocoa.sh sourced):
-
-    python -m pytest ./projects/roman_fourier/tests/data_vector/test_accuracy.py
-
-and to run the rest of the suite without it:
-
-    python -m pytest ./projects/roman_fourier/tests --ignore \\
-        ./projects/roman_fourier/tests/data_vector/test_accuracy.py
+    python -m pytest -s projects/roman_fourier/tests/data_vector/test_accuracy.py
 """
 
 import os
@@ -64,6 +31,11 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+import numpy as np
+import pytest
+import shared_test_units as cct
+from shared_test_units import projection_suites
+from shared_test_units.suites import nmodels_draw
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the advisory class; assigning its return value to the usual
@@ -203,8 +175,157 @@ class TestAccuracyBoundaries(unittest.TestCase):
                     )
 
 
+# The six likelihoods, in the order of the A-checks. Each entry names its
+# frozen configuration (a key of u.EXAMPLES, which holds the MCMC example
+# settings), the intrinsic-alignment model (tatt False = NLA, True = TATT)
+# and the label of the figure.
+NATIVE_FAMILIES = {
+    "shear_nla": {
+        "example": "example1",
+        "tatt": False,
+        "label": "cosmic shear, NLA",
+    },
+    "shear_tatt": {
+        "example": "example1",
+        "tatt": True,
+        "label": "cosmic shear, TATT",
+    },
+    "2x2pt_nla": {
+        "example": "example2_2x2pt",
+        "tatt": False,
+        "label": "2x2pt, NLA",
+    },
+    "2x2pt_tatt": {
+        "example": "example2_2x2pt",
+        "tatt": True,
+        "label": "2x2pt, TATT",
+    },
+    "3x2pt_nla": {
+        "example": "example2",
+        "tatt": False,
+        "label": "3x2pt, NLA",
+    },
+    "3x2pt_tatt": {
+        "example": "example2",
+        "tatt": True,
+        "label": "3x2pt, TATT",
+    },
+}
+
+
+def _native_points():
+    """Choose separate high-clustering-amplitude and high-IA Roman states.
+
+    All fifty Roman draws vary the cosmology and nuisances. Select the five
+    largest fiducial-normalized galaxy clustering amplitudes, followed by
+    the five largest NLA redshift exponents among the remaining points.
+    Stable sorting breaks ties by original row order.
+    """
+    points, held = nmodels_draw(u=u, example="example2")
+    assert 50 == len(points) and not any(held)
+    table, _ = u.NMODELS_POINT_TABLES["example2"]
+    with np.load(os.path.join(u.TESTS_DIR, table), allow_pickle=False) as saved:
+        seeds = saved["seeds"].copy()
+    fiducial = u.load_frozen_point("example2")
+    amplitudes = [
+        cct.largest_amplitude_ratio(point=point, fiducial=fiducial)
+        for point in points
+    ]
+    rows = sorted(range(len(points)), key=amplitudes.__getitem__, reverse=True)[:5]
+    remaining = [index for index in range(len(points)) if index not in rows]
+    exponents = [point["roman_A1_2"] for point in points]
+    remaining.sort(key=exponents.__getitem__, reverse=True)
+    rows.extend(remaining[:5])
+    selected = []
+    for index in rows:
+        selected.append((int(seeds[index]), points[index]))
+    return selected
+
+
+TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
+    u=u,
+    survey="Roman Fourier space",
+    families=NATIVE_FAMILIES,
+    select_points=_native_points,
+)
+
+
+def _native_reference(
+    example,  # example key selecting the probe's Fisher reference
+):
+    """Return the directory and checksum of the probe's 25 saved joint draws.
+
+    The checksum keeps every quadrature candidate at the same cosmologies
+    and nuisance parameters. The returned directory holds the full draws
+    and the bounded Fisher calibration that supplied them.
+    """
+    directory = os.path.join(u.TESTS_DIR, "fisher_reference")
+    if "example2" == example:
+        return (
+            os.path.join(directory, "3x2pt"),
+            "d1c68fff7b035069eb0e2a742d13996f3a963aaae3dc7e28f8b6201ae19c1c43",
+        )
+    assert "example1" == example
+    return (
+        directory,
+        "7e844c33c00b22917a5c605bed93b2869aac127014d0a0cf035f7abeafce4a19",
+    )
+
+
+@pytest.mark.parametrize(
+    "family",
+    [
+        "shear_nla",
+        "shear_tatt",
+        "3x2pt_nla",
+        "3x2pt_tatt",
+    ],
+)
+def test_focused_native_accuracy(
+    family,  # survey probe and intrinsic-alignment prescription
+):
+    """Require MCMC quadrature to agree with level seven on the 25 full draws.
+
+    Each probe uses its own CPL Fisher calibration. NLA and TATT compare the
+    same cosmologies and nuisances, with the extra TATT coefficients fixed at
+    the project's test values.
+    """
+    directory, table_hash = _native_reference(NATIVE_FAMILIES[family]["example"])
+    projection_suites.check_focused_native_accuracy(
+        u=u,
+        family=family,
+        config=NATIVE_FAMILIES[family],
+        directory=directory,
+        table_hash=table_hash,
+    )
+
+
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if sys.argv[1:2] == ["diagnose"]:
+        from shared_test_units.accuracy_diagnostic import main
+
+        main(u=u, argv=sys.argv[2:])
+    elif sys.argv[1:2] == ["--redraw-native"]:
+        import argparse
+        from shared_test_units.figures import plot_native_integration
+
+        parser = argparse.ArgumentParser(
+            description="Redraw the native integration comparison.",
+        )
+        parser.add_argument(
+            "--redraw-native",
+            required=True,
+            metavar="TABLE_DIRECTORY",
+        )
+        args = parser.parse_args()
+        plot_native_integration(
+            directory=args.redraw_native,
+            families=NATIVE_FAMILIES,
+            n_candidates=len(projection_suites.NATIVE_CANDIDATES),
+            tolerance=0.2,
+        )
+    else:
+        unittest.main(verbosity=2)

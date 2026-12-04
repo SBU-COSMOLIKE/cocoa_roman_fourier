@@ -1,0 +1,218 @@
+{
+  "source": "EXAMPLE_EVALUATE3.yaml",
+  "source_sha256": "7c159c74e053f2e21f1310c6e678b62927adfba0b6fdb592667369d2db37046f",
+  "native_binary_sha256": "3e4d1a60b215559dd66c7e176e0d2285fc7865138231c1a19ac95ac0b31ecc37",
+  "measurement": "sqrt(fourth_difference.T @ masked_inverse_covariance @ fourth_difference / 70)",
+  "h": 0.025,
+  "physical_columns": [
+    "w0",
+    "wa",
+    "roman_B1_8"
+  ],
+  "center": {
+    "As_1e9": 2.1,
+    "ns": 0.96605,
+    "H0": 67.32,
+    "omegab": 0.04,
+    "omegam": 0.3,
+    "w": -1.0,
+    "w0pwa": -1.0,
+    "roman_DZ_S1": 0.0,
+    "roman_DZ_S2": 0.0,
+    "roman_DZ_S3": 0.0,
+    "roman_DZ_S4": 0.0,
+    "roman_DZ_S5": 0.0,
+    "roman_DZ_S6": 0.0,
+    "roman_DZ_S7": 0.0,
+    "roman_DZ_S8": 0.0,
+    "roman_M1": 0.0,
+    "roman_M2": 0.0,
+    "roman_M3": 0.0,
+    "roman_M4": 0.0,
+    "roman_M5": 0.0,
+    "roman_M6": 0.0,
+    "roman_M7": 0.0,
+    "roman_M8": 0.0,
+    "roman_A1_1": 0.6,
+    "roman_A1_2": -1.5,
+    "roman_B1_1": 1.4,
+    "roman_B1_2": 1.5,
+    "roman_B1_3": 1.6,
+    "roman_B1_4": 1.7,
+    "roman_B1_5": 1.8,
+    "roman_B1_6": 1.9,
+    "roman_B1_7": 2.0,
+    "roman_B1_8": 2.1
+  },
+  "actual_inputs_varying_columns": {
+    "w0": [
+      {
+        "w": -1.05,
+        "w0pwa": -1.05,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -1.025,
+        "w0pwa": -1.025,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -0.975,
+        "w0pwa": -0.975,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -0.95,
+        "w0pwa": -0.95,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 2.1
+      }
+    ],
+    "wa": [
+      {
+        "w": -1.0,
+        "w0pwa": -0.95,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -0.975,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.025,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.05,
+        "roman_B1_8": 2.1
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 2.1
+      }
+    ],
+    "roman_B1_8": [
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 2.205
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 2.1525
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 2.0475
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 1.9949999999999999
+      },
+      {
+        "w": -1.0,
+        "w0pwa": -1.0,
+        "roman_B1_8": 2.1
+      }
+    ]
+  },
+  "fourth_difference_weights_in_evaluation_order": [
+    1,
+    -4,
+    -4,
+    1,
+    6
+  ],
+  "fkem_caps": [
+    150,
+    200
+  ],
+  "gg_and_gs_early_exit_tolerances": [
+    0.0,
+    0.0
+  ],
+  "MCMC_cap": 225,
+  "absolute_fkem_sigma_limit": 0.005,
+  "fkem_relative_handoff_margin": 0.1,
+  "svd_rank": 5,
+  "svd_relative_margin": 0.1,
+  "relative_comparison_floor": 1e-06,
+  "native_accuracy": [
+    2,
+    1,
+    0,
+    4,
+    5
+  ],
+  "native_accuracy_names": [
+    "accuracyboost",
+    "internal_accuracyboost",
+    "integration_accuracy",
+    "nonlimber_accuracyboost",
+    "nonlimber_zmax"
+  ],
+  "camb": {
+    "halofit_version": "mead2020",
+    "AccuracyBoost": 1.05,
+    "lens_potential_accuracy": 1.0,
+    "kmax": 10,
+    "k_per_logint": 10,
+    "nnu": 3.046,
+    "standard_neutrino_neff": 3.046,
+    "num_massive_neutrinos": 1,
+    "dark_energy_model": "ppf",
+    "accurate_massive_neutrino_transfers": false,
+    "neutrino_hierarchy": "degenerate",
+    "MassiveNuMethod": "Nu_best",
+    "meffsterile": 0.0,
+    "TCMB": 2.7255,
+    "bbn_predictor": "PRIMAT_Yp_DH_ErrorMC_2021.dat",
+    "Alens": 1.0,
+    "omk": 0.0,
+    "recombination_model": "Recfast",
+    "reionization_model": "TanhReionization",
+    "non_linear_model": "Halofit",
+    "initial_power_model": "InitialPowerLaw",
+    "lSampleBoost": 1.0,
+    "lAccuracyBoost": 1.0,
+    "DoLateRadTruncation": true,
+    "lens_margin": 150,
+    "k_eta_fac": 2.5,
+    "lens_k_eta_reference": 18000.0
+  },
+  "reported_sigma_by_setting": {
+    "FKEM_150": {
+      "w0": 0.007923,
+      "wa": 0.003263,
+      "roman_B1_8": 3.062e-13
+    },
+    "FKEM_200": {
+      "w0": 0.008094,
+      "wa": 0.003266,
+      "roman_B1_8": 3.109e-13
+    },
+    "SVD_150": {
+      "w0": 0.007917,
+      "wa": 0.003263,
+      "roman_B1_8": 3.052e-13
+    },
+    "SVD_200": {
+      "w0": 0.008085,
+      "wa": 0.003265,
+      "roman_B1_8": 3.12e-13
+    }
+  },
+  "sigma_precision": "Values reported to four significant digits by the test. All unlisted parameter coordinates remain at center.",
+  "reproduce": "python -m pytest -sv projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -k \"fkem_handoff or svd_noise\""
+}

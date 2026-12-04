@@ -1,0 +1,64 @@
+{
+  "scope": "Roman Fourier \u039bCDM, 31 cosmological and nuisance parameters plus 8 independent raw quadratic biases in (\u22123,3). FKEM and SVD ranks 5 and 16 at identical cap225, pk_z=2, radial4, zmax5 and zero early-exit tolerances; inference comparison uses native A2/L0, CAMB1.05/10/effective20. The independent 39D Fisher used native A2/L1 and CAMB2/50/effective20 around the nonzero per-bin fiducials.",
+  "source": {
+    "native_sha256": "2836eee2f50f3612e74ab7c75c5df21b2465ae9c30e7d87e2cd5d1e8893df97f",
+    "core_module_sha256": "9d2c608f516f80ee682e02afeec5b468c207fc6d6c4f6f55d2225fec84dbe242",
+    "input_Evaluate2_sha256": "fdb8ec7e63d3dd487ab972f1d4517384132995c5ef702a02950043a56c423d34",
+    "dataset_sha256": "8ef0e1ff80032da8e77c398818fac50539f67a140eaa5e970ade433b6db740ad",
+    "original_archive_sha256": {
+      "fisher.npz": "c16954022b6bfaa81f4b02b5efc47d74a6e174bab57fc6cdeeec59990f5659eb",
+      "bias_comparison.npz": "36cc01bd19e5b38b488136b9ca33bc3fcc22ca0f93b748717fec8d03c37307ba",
+      "quadratic_stencils.npz": "db6f314b43d0cc0c7362e7b21e1f051583cad1fecfd8d4f77c4183271086b4cf"
+    },
+    "joint_benchmark_sha256": "80b9eef10b48431d8c1c1e826f2b42f2db42ccba0381459577a447f34978f87e",
+    "basis": "The original Evaluate2 cosmology and nuisance priors are retained, the two dark-energy coordinates are fixed at -1, and the eight supported raw quadratic biases vary independently from -3 to 3. Their nonzero fiducials evaluate the Lazeyras relation at the eight Evaluate2 linear biases; no synthetic-data fit was performed."
+  },
+  "precision": {
+    "path": "../fkem_caps_combined.npz",
+    "key": "precision",
+    "file_sha256": "98e3cdbc72af52955cc23ee31774f9ce2113b7867a05e4b6bb09a1c9f61a13b9",
+    "array_sha256": "1e8e57a5d7dd25c4c2fb4466177f206c748937ce64eba685a174fc7659cd2ee6",
+    "shape": [
+      1485,
+      1485
+    ],
+    "retained": 1359,
+    "Fisher_metric": "precision[rows[:, None], rows]"
+  },
+  "solver_vectors": "fkem contains all 1485 components. Concatenate fkem[:, :1365] with svd5_gg or svd16_gg for the complete other mean. The 540 shear and 825 galaxy\u2013shear entries are bitwise identical in all modes.",
+  "floor": {
+    "largest_logged_count": 72123,
+    "cells": 1047552,
+    "log_sha256": "a76209772357301276c404e0b897791a80ff7145b7856bfc1d714c936dbba5cd",
+    "scope": "Count on the unweighted power-decomposition grid. Duplicate evaluations and interleaved MPI output preclude attribution to an individual row."
+  },
+  "files": {
+    "bias_comparison.json": "b9d1710f00f8c4cf9d1aa77b55c91782083c58e90b62294218ec71b06808015c",
+    "bias_comparison.npz": "ba87243326ba1d339698d48b398d5455008c33ca62a289d1db608cedafa18903",
+    "bias_comparison.png": "945cadad11c5ae9a71df1e4730af51116d281c791d6992243cbe4b5b92627589",
+    "bias_contours.json": "8afe3cf890a2e0fbb713172da047233672c04dc774a2f79098bbab5d06b51eaf",
+    "bias_points.npz": "17a82ddbb70c7e3a9473c4ec7d193aa48bd254a4b2fee74cd9e9e8b2d846eda7",
+    "compare.log.gz": "655d5988bd411c8e596f1ac4f3bbabb747376102c71852e57f3751a46fd3e376",
+    "fisher.npz": "878d25dae31d7acc66c42f5d54f86d5fd367b8512e204fb02adf0418b03b410e",
+    "fisher_config.yaml": "8e838bda2796aad055885a85f0c2c4a115be95aacf630f817b2e00e846971672",
+    "fkem_config.yaml": "2da737a840ca9681ac245fee04e754c25be8cd9c2fad5ff5e73de2c54fcea86b",
+    "quadratic_stencils.json": "516572ff9f0f5b4cb2ebbb341b52cd81e15b074e437485557884a2b5984cdd7b",
+    "quadratic_stencils.npz": "f4c3438f8e9b35dc15a50b01c2f25fe03534da2df5b68c677f78727666c5b6a7",
+    "sampling_checks.txt": "f44109119fd120feafeb6b59aab6bfcec0c5f29fb9552049b708d30366302eaf",
+    "svd16_config.yaml": "dd046cad6f39e75edd47eeedeaf41e05280d0ee2d83ba6d47ca8878e46dce8a3",
+    "svd5_config.yaml": "922b9e2b4a337cc0176c7a01f3264b8b1f1a476def23df72a6dd2f036799366d"
+  },
+  "reproduce": {
+    "working_directory": "activated Cocoa",
+    "environment": "OMP_NUM_THREADS=4, OMP_THREAD_LIMIT=4, COCOA_TEST_OMP_THREADS=4 and BLAS thread pools set to one",
+    "commands": [
+      "python projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study preflight --cap 225 --output /tmp/roman_fourier_bias",
+      "python projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study steps --cap 225 --output /tmp/roman_fourier_bias",
+      "mpirun -n 2 --bind-to none python -m mpi4py projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study fisher --mpi --cap 225 --output /tmp/roman_fourier_bias",
+      "python projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study points --cap 225 --output /tmp/roman_fourier_bias",
+      "python projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study contours --cap 225 --output /tmp/roman_fourier_bias",
+      "mpirun -n 2 --bind-to none python -m mpi4py projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study compare --mpi --cap 225 --output /tmp/roman_fourier_bias"
+    ],
+    "redraw_published": "python projects/roman_fourier/tests/data_vector/test_nonlimber.py --bias-study redraw-comparison --output projects/roman_fourier/tests/data_vector/figures/nonlimber_bias"
+  }
+}

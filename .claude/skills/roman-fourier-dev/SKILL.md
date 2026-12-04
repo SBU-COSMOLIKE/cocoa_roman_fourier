@@ -9,8 +9,8 @@ description: >-
 # Roman Fourier (roman_fourier)
 
 Synthetic Roman 3x2pt forecast in Fourier space: tomographic $C_\ell$ for
-cosmic shear, galaxy-galaxy lensing and galaxy clustering, read through
-`roman_fourier_M1_GGL0.05.dataset`. The [README](../../../README.md) covers
+cosmic shear, galaxy-galaxy lensing and galaxy clustering. The examples
+explicitly load `roman_example.dataset`. The [README](../../../README.md) covers
 running the project, baryonic feedback, hybrid emulators, tests, covariances
 and notebooks.
 
@@ -31,10 +31,11 @@ and notebooks.
 - interface/: `interface.cpp`, the compiled stub
   `cosmolike_roman_fourier_interface.py` and one wrappers module
   `cosmolike_roman_fourier_notebook_wrappers.py` — never a third wrapper file.
-- [tests/README.md](../../../tests/README.md) routes the sectors: data_vector/
-  (reads only the pinned `frozen/` snapshot plus `manifest_sha256.json`),
-  covariance/ (needs the covariance build) and the optional studies/. Run
-  sectors in separate Python invocations, one project at a time.
+- [tests/README.md](../../../tests/README.md) covers data-vector checks,
+  covariance checks and optional studies. Fiducial regressions read the
+  manifest-verified `frozen/` snapshot. Parameter-space checks also resolve
+  the live examples and use named point tables or Fisher references. Run
+  the two test sectors in separate Python invocations.
 - [covariance/README.md](../../../covariance/README.md) and
   `covariance/compute_covariance.py` build the forecast covariance.
 - Data-vector notebooks live in `notebooks/`, not at the project root

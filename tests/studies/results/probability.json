@@ -1,6 +1,6 @@
 {
   "project": "roman_fourier",
-  "project_label": "Roman Fourier",
+  "project_label": "ROMAN FOURIER",
   "input_files": {
     "source_file": {
       "name": "roman_example.nz",
@@ -20,7 +20,7 @@
     },
     "data_vector_file": {
       "name": "roman_example.datavector",
-      "sha256": "a6c5bb18b139c1b7a2b8e46ef47110b134662d94ae12ed2b9d35fc884de25b6b"
+      "sha256": "2333c8bf039af57af446ab0edc30524dd37b70759e1fc645bc6b794aa529c7bb"
     }
   },
   "probability_audit": {

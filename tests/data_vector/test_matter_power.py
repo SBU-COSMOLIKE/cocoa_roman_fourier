@@ -7,6 +7,7 @@ import os
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 
 import sys
+from pathlib import Path
 import unittest
 
 # The tests folder is not a package; put it on the import path so the
@@ -23,11 +24,11 @@ import cocoa_test_utils as u
 # README's shared data-vector checks, baryonic-feedback section. In
 # short: each check evaluates this project's example1 configuration
 # (cosmic shear, NLA) with the bfmt theory block computing one feedback
-# method and reports the advisory delta
+# method and measures the change in its predicted vector:
 #
-#     delta chi2 = chi2(high accuracy) - chi2(default)
+#     delta chi2 = (m_high - m_default)^T C^-1 (m_high - m_default)
 #
-# against a vector the default-settings model generated on the fly, and
+# The default-settings model generates the synthetic observation on the fly.
 # BF0 scans the accuracy knobs one at a time with the Akino SP(k)
 # method on. The methods and their fixed parameter points live in
 # cocoa_test_utils.BARYON_METHODS and BARYON_POINT_OVERRIDES.
@@ -91,11 +92,8 @@ TestBaryonDrift = u.baryon_drift_suite(u)
 # OpenMP-threaded, so leaked state or a thread race inside it shifts the
 # second fiducial value; the two must agree within RACE_TOLERANCE (1e-4).
 #
-# The gate that compiles the pre-modification EE2 (commit ff59f66)
-# side by side and scores the installed build against it runs in the
-# lsst_y1 project alone (its tests/data_vector/test_matter_power.py, test 18); the
-# emulator build is project-independent, so that comparison is not
-# repeated here.
+# The separate --ee2-benchmark command compares the installed implementation
+# with upstream commit ff59f66 at ten changing Roman Fourier cosmologies.
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
@@ -269,4 +267,21 @@ TestHalofitVsEE2 = u.nonlinear_suite(
 
 
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if "--ee2-benchmark" in sys.argv[1:] or "--redraw-ee2" in sys.argv[1:]:
+        from shared_test_units.ee2_benchmark import main
+
+        main(u, sys.argv[1:])
+    elif "--redraw" in sys.argv[1:]:
+        import argparse
+        from shared_test_units.figures import redraw_nonlinear_comparison
+
+        parser = argparse.ArgumentParser(description="Redraw the nonlinear comparison.")
+        parser.add_argument(
+            "--redraw",
+            type=Path,
+            required=True,
+            metavar="TABLE_DIRECTORY",
+        )
+        print(redraw_nonlinear_comparison(directory=parser.parse_args().redraw))
+    else:
+        unittest.main(verbosity=2)

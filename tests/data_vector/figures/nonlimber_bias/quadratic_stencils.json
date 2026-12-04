@@ -1,0 +1,48 @@
+{
+  "config_sha256": "8e838bda2796aad055885a85f0c2c4a115be95aacf630f817b2e00e846971672",
+  "roman_B2_1": {
+    "center": -0.7454079999999998,
+    "h": 0.018635199999999998,
+    "relative_derivative_difference": 1.3231232420740335e-14
+  },
+  "roman_B2_2": {
+    "center": -0.6852499999999996,
+    "h": 0.01713124999999999,
+    "relative_derivative_difference": 2.005805729106279e-14
+  },
+  "roman_B2_3": {
+    "center": -0.6057919999999991,
+    "h": 0.015144799999999979,
+    "relative_derivative_difference": 2.5793713417513454e-14
+  },
+  "roman_B2_4": {
+    "center": -0.5069859999999999,
+    "h": 0.012674649999999999,
+    "relative_derivative_difference": 4.358113580854405e-14
+  },
+  "roman_B2_5": {
+    "center": -0.38878399999999935,
+    "h": 0.009719599999999985,
+    "relative_derivative_difference": 8.484883615966938e-14
+  },
+  "roman_B2_6": {
+    "center": -0.25113799999999925,
+    "h": 0.0062784499999999814,
+    "relative_derivative_difference": 1.8576705427343644e-13
+  },
+  "roman_B2_7": {
+    "center": -0.09399999999999947,
+    "h": 0.002349999999999987,
+    "relative_derivative_difference": 9.197190757319322e-13
+  },
+  "roman_B2_8": {
+    "center": 0.08267799999999989,
+    "h": 0.0020669499999999975,
+    "relative_derivative_difference": 1.8074511904065045e-12
+  },
+  "zero_switch": {
+    "name": "roman_B2_1",
+    "epsilon": 1e-05,
+    "even_jump_delta_chi2_at_zero": 10401.071661326385
+  }
+}

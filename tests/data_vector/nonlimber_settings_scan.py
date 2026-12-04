@@ -1,0 +1,889 @@
+"""Compare FKEM caps 225 and 400 on Roman Fourier clustering and galaxy–shear.
+
+Evaluate CAMB once per saved cosmology and reuse that physical state at both
+caps. The cap change affects both projections. The reported full prediction
+distance includes their signed inverse-covariance cross term. Shear must be
+bitwise invariant, and restoring the production controls must restore the mean.
+
+The default uses the 50 saved broad points. Use --combined for the 50 broad
+and 25 conditional Fisher-region ΛCDM draws, or --focused for the latter
+alone. Each scan writes its coordinates, predictions, precision and settings.
+Use --refine-focused on a combined result to check a higher cap and radial grid.
+Use --extrema to repeat both grids at the two largest original distances.
+Use --redraw with the saved NPZ to reproduce its figure. A focused distance of 0.2
+or larger fails the check after the arrays have been saved. Cap 400 supplies
+a finite comparison and broad-tail results are advisory.
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import sys
+
+os.environ["COBAYA_NOMPI"] = "1"
+TESTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TESTS))
+import numpy as np
+from cobaya.yaml import yaml_dump, yaml_load
+
+import cocoa_test_utils as u
+from shared_test_units.freeze import _read_freeze_source, configure_nmodels_threads
+from shared_test_units.nonlimber_bias import (
+    native_projection_controls,
+    paired_bias_distances,
+)
+from shared_test_units.projection_suites import _check_native_threads, _interface
+from shared_test_units.suites import (
+    _check_focused_distances,
+    nmodels_current_info,
+    nmodels_draw,
+    nmodels_focused_points,
+)
+
+
+EXAMPLE = "example2"
+CAPS = (225, 400)
+LIKELIHOOD = "roman_fourier.combo_3x2pt"
+EXPECTED = {
+    "accuracyboost": 2,
+    "internal_accuracyboost": 1,
+    "integration_accuracy": 0,
+    "integration_accuracy_ss": 1,
+    "integration_accuracy_gs": 1,
+    "integration_accuracy_gg": 1,
+    "nonlimber_accuracyboost": 4,
+    "nonlimber_zmax": 5,
+    "pk_z_refinement": 2,
+    "kmax_boltzmann": 10,
+    "adopt_limber_gg": 0,
+    "adopt_limber_gs": 0,
+    "nonlimber_lowrank_gg": 0,
+    "nonlimber_lowrank_rank": 5,
+    "nonlimber_lowrank_lmax": 150,
+    "lmax_nonlimber": 225,
+    "nonlimber_tolerance_gg": 0.002,
+    "nonlimber_tolerance_gs": 0.01,
+    "IA_model": 0,
+}
+
+
+def load_scan_inputs(
+    focused,  # read only the 25 conditional Fisher draws
+    archive=None,  # optional complete 75-point input file
+    both=False,  # combine the two named project banks
+):
+    """Check the expanded model and read the exact named input coordinates."""
+    info, center = nmodels_current_info(u=u, example=EXAMPLE)
+    source = u.EXAMPLES[EXAMPLE]["provenance"]
+    declared = _read_freeze_source(str(TESTS.parent), source)
+    camb = info["theory"]["camb"]["extra_args"]
+    if declared["theory"]["camb"]["extra_args"] != camb:
+        raise ValueError("Expanded CAMB parameters differ from the source YAML.")
+    required_camb = {
+        "AccuracyBoost": 1.05,
+        "k_per_logint": 10,
+        "kmax": 10,
+        "halofit_version": "mead2020",
+        "nnu": 3.046,
+        "standard_neutrino_neff": 3.046,
+    }
+    actual_camb = {name: camb[name] for name in required_camb}
+    if required_camb != actual_camb:
+        raise ValueError(f"Unexpected CAMB controls: {camb}")
+    options = info["likelihood"][LIKELIHOOD]
+    for name, expected in EXPECTED.items():
+        if expected != options[name]:
+            raise ValueError(f"{name}: expected {expected}, got {options[name]}")
+    if focused:
+        table, digest = u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE]
+        points, held = nmodels_focused_points(u=u, example=EXAMPLE)
+        id_key = "proposal_indices"
+        count = 25
+    else:
+        table, digest = u.NMODELS_POINT_TABLES[EXAMPLE]
+        points, held = nmodels_draw(u=u, example=EXAMPLE)
+        id_key = "seeds"
+        count = 50
+    with np.load(TESTS / table, allow_pickle=False) as bank:
+        names = bank["names"].tolist()
+        row_ids = bank[id_key]
+        values = bank["values"]
+        focus_fisher_sha = str(bank["fisher_sha256"]) if focused else None
+    if (count, 31) != values.shape or set(names) != set(center) or any(held):
+        raise ValueError("Expected complete, varying 31-parameter ΛCDM rows.")
+    ordered_rows = []
+    for point in points:
+        ordered_rows.append([point[name] for name in names])
+    np.testing.assert_array_equal(values, ordered_rows)
+    assert np.all(np.ptp(values, axis=0) > 0)
+    labels = np.full(count, "focused" if focused else "broad")
+    sources = {"focused" if focused else "broad": digest}
+    if focused:
+        sources["fisher"] = focus_fisher_sha
+    if both:
+        path, focused_sha = u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE]
+        extra, flags = nmodels_focused_points(u=u, example=EXAMPLE)
+        if 25 != len(extra) or any(flags):
+            raise ValueError("Expected 25 complete Fisher-region draws.")
+        with np.load(TESTS / path, allow_pickle=False) as bank:
+            row_ids = np.concatenate((row_ids, bank["proposal_indices"]))
+            sources["fisher"] = str(bank["fisher_sha256"])
+        points.extend(extra)
+        labels = np.array(["broad"] * 50 + ["focused"] * 25)
+        sources["focused"] = focused_sha
+    if archive is not None:
+        # The first 50 are the independent, checksum-pinned broad input. The
+        # final 25 follow the full conditional Fisher metric in this column order.
+        from cobaya.parameterization import Parameterization
+        from cobaya.prior import Prior
+        from scipy.stats import chi2
+
+        with np.load(archive, allow_pickle=False) as combined:
+            np.testing.assert_array_equal(combined["names"], names)
+            np.testing.assert_array_equal(combined["values"][:50], values)
+            np.testing.assert_array_equal(combined["row_ids"][:50], row_ids)
+            np.testing.assert_array_equal(combined["center"], [center[n] for n in names])
+            labels = combined["groups"]
+            np.testing.assert_array_equal(labels, ["broad"] * 50 + ["focused"] * 25)
+            rows = combined["values"][50:]
+            metric = combined["fisher_precision"]
+            np.linalg.cholesky(metric)
+            offsets = rows - combined["center"]
+            distances = np.einsum(
+                "ij,ij->i",
+                offsets @ metric,
+                offsets,
+            )
+            np.testing.assert_allclose(
+                distances,
+                combined["mahalanobis2"],
+                rtol=1.e-10,
+            )
+            if not np.all((distances >= 0.) & (distances <= chi2.ppf(.95, len(names)))):
+                raise ValueError("Focused inputs exceed the 31D joint Fisher region.")
+            if digest != str(combined["broad_sha256"]) or (25, 31) != rows.shape:
+                raise ValueError("Combined cap scan has an inconsistent source bank.")
+            row_ids = combined["row_ids"]
+            if (
+                (75,) != row_ids.shape
+                or not np.all(np.diff(row_ids[50:]) > 0)
+                or not np.all(np.ptp(rows, axis=0) > 0)
+            ):
+                raise ValueError(
+                    "Expected 25 distinct Fisher proposals with all coordinates varying."
+                )
+            prior = Prior(Parameterization(info["params"]), info_prior=info.get("prior"))
+            order = [names.index(n) for n in prior.params]
+            for row in rows:
+                if not np.isfinite(prior.logps(row[order])).all():
+                    raise ValueError(
+                        "Focused point is outside the complete analysis prior."
+                    )
+                named_values = zip(
+                    names,
+                    row,
+                    strict=True,
+                )
+                points.append(dict(named_values))
+            sources["focused"] = str(combined["focused_sha256"])
+            sources["fisher"] = str(combined["fisher_sha256"])
+        sources["combined"] = u.sha256_of(archive)
+    return (
+        info,
+        points,
+        names,
+        row_ids,
+        labels,
+        sources,
+        center,
+    )
+
+
+def plot_cap_distances(path):
+    """Draw the saved prediction distances and matching Fisher contours."""
+    import matplotlib
+    from shared_test_units.figures import random_models_triangle
+    from shared_test_units.nonlimber_bias import set_figure_style
+
+    with np.load(path, allow_pickle=False) as data, matplotlib.rc_context():
+        set_figure_style()
+        names = data["names"].tolist()
+        points = []
+        for row in data["values"]:
+            named_values = zip(
+                names,
+                row,
+                strict=True,
+            )
+            points.append(dict(named_values))
+        named_center = zip(
+            names,
+            data["center"],
+            strict=True,
+        )
+        random_models_triangle(
+            points=points,
+            deltas=data["scores"][0],
+            fiducial=dict(named_center),
+            path=str(path.with_suffix(".png")),
+            limit=.2,
+            color_ceiling=1.,
+            colorbarlabel=r"$\Delta\chi^2$",
+            label="Roman Fourier – FKEM caps 225 and 400",
+            focused=data["groups"] == "focused",
+            fisher_panel=json.loads(str(data["fisher_panel"])),
+        )
+
+
+def scan_partition(
+    info,  # resolved Cobaya model
+    points,  # complete cosmology and nuisance coordinates
+    indices,  # input rows assigned to this process
+    threads,  # native OpenMP team
+    settings=None,  # ordered (radial boost, maximum multipole) pairs
+    expected_precision=None,  # optional recorded inverse covariance for exact comparison
+):
+    """Return paired means, the survey precision and verified native layout."""
+    ci = _interface(u)
+    if settings is None:
+        settings = [(EXPECTED["nonlimber_accuracyboost"], cap) for cap in CAPS]
+    results = []
+    controls = []
+    radial_nodes = []
+    with u.make_model(info) as model:
+        likelihood = model.likelihood[LIKELIHOOD]
+        for name, expected in EXPECTED.items():
+            if expected != getattr(likelihood, name):
+                raise ValueError(f"Unexpected runtime value for {name}")
+        precision = np.asarray(ci.get_inv_cov_masked())
+        if expected_precision is not None:
+            np.testing.assert_array_equal(precision, expected_precision)
+        sizes = ci.compute_data_vector_3x2pt_fourier_sizes()
+        ell = ci.get_binning_fourier_space()
+        active = np.diag(precision) > 0
+        expected_sizes = [
+            540,  # cosmic shear
+            825,  # galaxy–shear
+            120,  # galaxy clustering
+        ]
+        if (
+            expected_sizes != list(sizes)
+            or (sum(sizes), sum(sizes)) != precision.shape
+            or 1359 != np.count_nonzero(active)
+            or 15 != len(ell)
+        ):
+            raise ValueError(f"Invalid Roman Fourier layout or mask: {sizes}")
+        for index in indices:
+            u.evaluate_chi2(model, points[index])
+            ci.set_omp_threads(n=threads)
+            _check_native_threads(ci=ci, expected=threads)
+            production = np.asarray(ci.compute_data_vector_masked()).ravel()
+            if not results:
+                _, transfers = model.theory["camb.transfers"].get_CAMB_transfers()
+                params = transfers.Params
+                realized = [
+                    float(params.Accuracy.AccuracyBoost),
+                    int(params.Transfer.k_per_logint),
+                    float(params.Transfer.kmax),
+                    float(params.N_eff),
+                ]
+                np.testing.assert_allclose(
+                    realized,
+                    [
+                        1.05,
+                        10,
+                        20,
+                        3.046,
+                    ],
+                    rtol=0,
+                    atol=1e-10,
+                )
+                if 5 != ci.get_nonlimber_zmax():
+                    raise ValueError("Unexpected non-Limber redshift endpoint")
+            ci.init_nonlimber_tolerance(gg_tol=0., gs_tol=0.)
+            pair = []
+            for radial, cap in settings:
+                ci.init_nonlimber_accuracy_boost(nonlimber_boost=float(radial))
+                nodes = read_radial_nodes(ci=ci, boost=radial)
+                ci.init_lmax_nonlimber(lmax=cap)
+                actual = native_projection_controls(ci)
+                expected_controls = (
+                    cap,
+                    EXPECTED["nonlimber_lowrank_lmax"],
+                    EXPECTED["nonlimber_lowrank_gg"],
+                    EXPECTED["nonlimber_lowrank_rank"],
+                )
+                if expected_controls != actual:
+                    raise ValueError(f"Unexpected projection controls: {actual}")
+                np.testing.assert_array_equal(ci.get_nonlimber_tolerance(), [0., 0.])
+                pair.append(np.asarray(ci.compute_data_vector_masked()).ravel())
+                if not results:
+                    controls.append(actual)
+                    radial_nodes.append(nodes)
+            np.testing.assert_array_equal(pair[0], production)
+            for vector in pair[1:]:
+                np.testing.assert_array_equal(pair[0][:sizes[0]], vector[:sizes[0]])
+            if not np.isfinite(pair).all():
+                raise ValueError(f"Nonfinite prediction at row {index}")
+            ci.init_nonlimber_accuracy_boost(
+                nonlimber_boost=likelihood.nonlimber_accuracyboost,
+            )
+            ci.init_nonlimber_tolerance(
+                gg_tol=likelihood.nonlimber_tolerance_gg,
+                gs_tol=likelihood.nonlimber_tolerance_gs,
+            )
+            ci.init_lmax_nonlimber(lmax=likelihood.lmax_nonlimber)
+            returned = np.asarray(ci.compute_data_vector_masked()).ravel()
+            np.testing.assert_array_equal(returned, production)
+            if not results:
+                print(
+                    f"Partition starting at row {index + 1}: CAMB boost/kper/kmax/Neff "
+                    f"{realized}, FKEM/SVD controls {controls}, "
+                    f"OpenMP {threads}, BLAS 1, "
+                    f"{sum(active)} retained entries; production restored bitwise.",
+                    flush=True,
+                )
+            results.append((index, pair))
+            print(f"Completed row {index + 1}/{len(points)}", flush=True)
+    runtime = {
+        "camb_boost_kper_kmax_neff": realized,
+        "native_caps_svd_cap_engine_rank": controls,
+        "omp": threads,
+        "blas": 1,
+        "radial_nodes": radial_nodes,
+        "sizes": list(sizes),
+        "ell": list(ell),
+        "precision_sha256": hashlib.sha256(precision.tobytes()).hexdigest(),
+    }
+    return (
+        results,
+        precision,
+        runtime,
+    )
+
+
+def read_radial_nodes(
+    ci,  # compiled Roman Fourier interface
+    boost,  # radial multiplier requested from that interface
+):
+    """Check the radial grid in structs.h's Ntable after the native setter runs."""
+    import ctypes as ct
+
+    class TablePrefix(ct.Structure):
+        """Field layout through the radial grid controls of the native Ntable."""
+
+        _fields_ = [
+            ("random", ct.c_uint64),
+            ("LMAX", ct.c_int),
+            ("N_a", ct.c_int),
+            ("N_k_lin", ct.c_int),
+            ("N_k_nlin", ct.c_int),
+            ("N_ell", ct.c_int * 2),
+            ("Ntheta", ct.c_int),
+            ("N_M", ct.c_int * 2),
+            ("NL_Nell_block", ct.c_int),
+            ("NL_Nchi", ct.c_int),
+            ("NL_Nchi_boost", ct.c_double),
+            ("NL_zmax", ct.c_double),
+        ]
+
+    table = TablePrefix.in_dll(ct.CDLL(ci.__file__), "Ntable")
+    # The FFTLog grid rounds the product of boosts up to a power of two.
+    factor = 2 ** math.ceil(math.log2(EXPECTED["accuracyboost"] * boost))
+    expected_nodes = 511 * factor + 1
+    if (
+        expected_nodes,
+        boost,
+        EXPECTED["nonlimber_zmax"],
+    ) != (
+        table.NL_Nchi,
+        table.NL_Nchi_boost,
+        table.NL_zmax,
+    ):
+        raise ValueError("The native radial grid differs from the requested settings.")
+    return table.NL_Nchi
+
+
+def refine_archive(
+    source,  # combined 75-point cap comparison
+    output,  # destination directory
+    focused,  # use all 25 focused rows, otherwise the worst row of each group
+    cap,  # highest comparison multipole
+    radial,  # radial boost at the higher caps
+    stability_cap,  # intermediate cap tested at the same radial resolution
+    dry_run,  # validate inputs without evaluating the model
+):
+    """Compare higher caps at the same physical points and under the recorded metric.
+
+    Return zero after saving all means and distances. A focused distance at or
+    above 0.2 raises after the arrays and figure have been written.
+    """
+    from itertools import combinations, product
+
+    info, center = nmodels_current_info(u=u, example=EXAMPLE)
+    digest = u.sha256_of(source)
+    if focused:
+        if not CAPS[0] < stability_cap < cap:
+            raise ValueError("The stability cap must be between 225 and the refined cap.")
+        if 4 > radial or 1024 < radial * EXPECTED["accuracyboost"]:
+            raise ValueError("The radial boost must be at least 4 and at most 512.")
+        settings = [
+            (4, 225),
+            (radial, stability_cap),
+            (radial, cap),
+        ]
+        filename = f"fkem_focused_cap{cap}_radial{radial}_stability{stability_cap}.npz"
+        output = output / filename
+    else:
+        caps = (
+            225,
+            400,
+            600,
+            1000,
+        )
+        settings = list(product((4, 8), caps))
+        output = output / "fkem_cap_extrema.npz"
+    if source.resolve() == output.resolve():
+        raise ValueError("Choose a separate output path for the refinement.")
+    with np.load(source, allow_pickle=False) as archived:
+        if yaml_load(str(archived["configuration"])) != info:
+            raise ValueError("The live model differs from the saved cap comparison.")
+        np.testing.assert_array_equal(archived["caps"], CAPS)
+        labels = archived["groups"]
+        np.testing.assert_array_equal(labels, ["broad"] * 50 + ["focused"] * 25)
+        names = archived["names"].tolist()
+        ordered_center = [center[name] for name in names]
+        np.testing.assert_array_equal(archived["center"], ordered_center)
+        sources = json.loads(str(archived["point_sha256"]))
+        if sources["broad"] != u.NMODELS_POINT_TABLES[EXAMPLE][1]:
+            raise ValueError("The broad point bank differs from the project input.")
+        if focused:
+            indices = np.flatnonzero(labels == "focused")
+        else:
+            indices = []
+            for group in ("broad", "focused"):
+                selected = np.flatnonzero(labels == group)
+                group_scores = archived["scores"][0, selected]
+                worst = np.argmax(group_scores)
+                indices.append(selected[worst])
+        rows = archived["values"][indices]
+        row_ids = archived["row_ids"][indices]
+        anchors = archived["means"][indices]
+        metric = archived["precision"]
+        labels = labels[indices]
+    points = []
+    for row in rows:
+        named_values = zip(
+            names,
+            row,
+            strict=True,
+        )
+        points.append(dict(named_values))
+    print(f"Source SHA-256 {digest}", flush=True)
+    print(f"Row IDs {row_ids.tolist()}, (radial boost, cap) {settings}", flush=True)
+    if dry_run:
+        return 0
+    (
+        records,
+        precision,
+        runtime,
+    ) = scan_partition(
+        info=info,
+        points=points,
+        indices=range(len(points)),
+        threads=int(os.environ["OMP_NUM_THREADS"]),
+        settings=settings,
+        expected_precision=metric,
+    )
+    means = np.array([vectors for _, vectors in records])
+    for column, setting in enumerate(settings):
+        if 4 == setting[0] and setting[1] in CAPS:
+            anchor_column = CAPS.index(setting[1])
+            np.testing.assert_array_equal(means[:, column], anchors[:, anchor_column])
+    pairs = list(combinations(range(len(settings)), 2))
+    scores = []
+    for first, second in pairs:
+        delta = means[:, first] - means[:, second]
+        clustering = delta.copy()
+        clustering[:, :sum(runtime["sizes"][:2])] = 0.
+        components = paired_bias_distances(
+            free_residual=delta,
+            zero_residual=clustering,
+            precision=precision,
+        )
+        scores.append(components)
+    scores = np.array(scores)
+    if not np.isfinite(scores).all() or np.any(0 > scores[:, :3]):
+        raise ValueError("Invalid refinement distances.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        output,
+        settings=settings,
+        pairs=pairs,
+        source_sha256=digest,
+        source_rows=indices,
+        names=names,
+        values=rows,
+        groups=labels,
+        row_ids=row_ids,
+        means=means,
+        precision_source=source.name,
+        precision_sha256=runtime["precision_sha256"],
+        scores=scores,
+        score_names=[
+            "full",
+            "gg",
+            "gs",
+            "cross",
+        ],
+        runtime=json.dumps(runtime),
+        configuration=yaml_dump(info),
+    )
+    plot_refinement(output)
+    print(f"Saved {output}", flush=True)
+    if focused:
+        reference_distances = []
+        for first in (0, 1):
+            comparison = pairs.index((first, 2))
+            distances = scores[comparison, 0]
+            reference_distances.append(distances)
+            print(
+                f"{settings[first]} versus {settings[2]}: "
+                f"{sum(distances < .2)}/25 below 0.2; maximum {max(distances):.2g}",
+                flush=True,
+            )
+        for distances in reference_distances:
+            _check_focused_distances(distances=distances, limit=.2)
+    return 0
+
+
+def plot_refinement(path):
+    """Plot each saved point's full prediction distance against the finest setting."""
+    import matplotlib
+    import matplotlib.pyplot as plt
+    from shared_test_units.nonlimber_bias import set_figure_style
+
+    with np.load(path, allow_pickle=False) as data:
+        settings = data["settings"].tolist()
+        final = len(settings) - 1
+        pairs = data["pairs"].tolist()
+        full = data["scores"][:, 0, :]
+        distances = []
+        for i in range(final):
+            comparison = pairs.index([i, final])
+            distances.append(full[comparison])
+        distances = np.array(distances)
+        groups = data["groups"]
+    with matplotlib.rc_context():
+        set_figure_style()
+        fig, ax = plt.subplots(figsize=(max(7, 1.35 * final), 5.2))
+        fig.subplots_adjust(
+            left=.14,
+            right=.97,
+            bottom=.18,
+            top=.74,
+        )
+        shifts = {"broad": -.12, "focused": .12}
+        styles = {
+            "broad": ("o", "#0072B2"),
+            "focused": ("D", "#E69F00"),
+        }
+        for group, style in styles.items():
+            marker, color = style
+            rows = np.flatnonzero(groups == group)
+            if not len(rows):
+                continue
+            shift = 0.
+            if 2 == len(np.unique(groups)):
+                shift = shifts[group]
+            offsets = np.zeros(1)
+            if 1 < len(rows):
+                offsets = np.linspace(
+                    -.13,
+                    .13,
+                    len(rows),
+                )
+            for i, scores in enumerate(distances):
+                label = None
+                if 0 == i:
+                    label = f"{group.capitalize()} ({len(rows)})"
+                ax.scatter(
+                    i + shift + offsets,
+                    scores[rows],
+                    label=label,
+                    marker=marker,
+                    facecolors="none",
+                    edgecolors=color,
+                    linewidths=1.35,
+                    s=43,
+                    zorder=3,
+                )
+        if 0 < np.min(distances):
+            ax.set_yscale("log")
+        else:
+            ax.set_yscale("symlog", linthresh=1.e-5)
+        if np.min(distances) <= .2 <= 1.5 * np.max(distances):
+            ax.axhline(
+                .2,
+                linewidth=1,
+                linestyle=":",
+                color=".4",
+            )
+        radial, cap = settings[final]
+        ax.set_title(f"Reference: FKEM cap {cap}, radial boost {radial}", fontsize=17)
+        tick_labels = [f"{cap} / {radial}" for radial, cap in settings[:-1]]
+        ax.set_xticks(range(final), tick_labels)
+        ax.set_xlabel("FKEM multipole cap / radial boost", fontsize=15)
+        ax.set_ylabel(r"Prediction distance $\Delta\chi^2$", fontsize=16)
+        ax.tick_params(axis="both", labelsize=13)
+        ax.set_xlim(-.55, final - .45)
+        handles, labels = ax.get_legend_handles_labels()
+        legend = fig.legend(
+            handles,
+            labels,
+            loc="upper center",
+            ncol=2,
+            frameon=False,
+            fontsize=15,
+            bbox_to_anchor=(.55, .96),
+        )
+        fig.canvas.draw()
+        boundary = legend.get_window_extent()
+        overlaps_panel = boundary.overlaps(ax.get_window_extent())
+        overlaps_title = boundary.overlaps(ax.title.get_window_extent())
+        if overlaps_panel or overlaps_title:
+            raise ValueError("The refinement legend overlaps the panel or title.")
+        fig.savefig(path.with_suffix(".png"), dpi=180)
+        plt.close(fig)
+
+
+def main():
+    """Run one serial or MPI scan and save its common-metric comparisons."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--mpi",
+        action="store_true",
+        help="Distribute points across MPI ranks.",
+    )
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--focused",
+        action="store_true",
+        help="Use the 25 Fisher-region points.",
+    )
+    selection.add_argument(
+        "--combined",
+        action="store_true",
+        help="Use both pinned project banks.",
+    )
+    selection.add_argument(
+        "--points",
+        type=Path,
+        help="Saved 50 broad + 25 focused input archive.",
+    )
+    selection.add_argument(
+        "--redraw",
+        type=Path,
+        help="Redraw an existing result without models.",
+    )
+    parser.add_argument(
+        "--contours",
+        type=Path,
+        help="Conditional ΛCDM contours for --points.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate the settings and point bank.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=TESTS.parent / "chains" / "nonlimber_caps",
+    )
+    selection.add_argument(
+        "--refine-focused",
+        type=Path,
+        help="Refine 25 focused rows from a combined cap scan.",
+    )
+    selection.add_argument(
+        "--extrema",
+        type=Path,
+        help="Compare eight settings on the worst prior and focused rows.",
+    )
+    parser.add_argument(
+        "--reference-cap",
+        type=int,
+        default=1000,
+    )
+    parser.add_argument(
+        "--reference-radial",
+        type=int,
+        default=8,
+    )
+    parser.add_argument(
+        "--stability-cap",
+        type=int,
+        default=600,
+    )
+    args = parser.parse_args()
+    if args.refine_focused or args.extrema:
+        if args.mpi or int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+            parser.error("Run the saved-row refinement in one process.")
+        u.require_cocoa_environment()
+        configure_nmodels_threads(u=u)
+        return refine_archive(
+            source=args.refine_focused or args.extrema,
+            output=args.output,
+            focused=bool(args.refine_focused),
+            cap=args.reference_cap,
+            radial=args.reference_radial,
+            stability_cap=args.stability_cap,
+            dry_run=args.dry_run,
+        )
+    if args.redraw:
+        with np.load(args.redraw, allow_pickle=False) as saved:
+            refinement = "pairs" in saved
+        if refinement:
+            plot_refinement(args.redraw)
+        else:
+            plot_cap_distances(args.redraw)
+        return 0
+    if not args.mpi and 1 < int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")):
+        parser.error("Pass --mpi to split the points across ranks.")
+    comm = None
+    rank, size = 0, 1
+    if args.mpi:
+        from mpi4py import MPI
+        comm = MPI.COMM_WORLD
+        rank, size = comm.rank, comm.size
+    args.output = args.output.resolve()
+    if args.points:
+        args.points = args.points.resolve()
+        if args.points == (args.output / "fkem_caps_combined.npz").resolve():
+            parser.error("The output would overwrite the supplied point archive.")
+    u.require_cocoa_environment()
+    configure_nmodels_threads(u=u)
+    (
+        info,
+        points,
+        names,
+        row_ids,
+        labels,
+        sources,
+        center,
+    ) = load_scan_inputs(
+        focused=args.focused,
+        archive=args.points,
+        both=args.combined,
+    )
+    fisher_panel = None
+    if "focused" in labels:
+        from shared_test_units.figures import saved_nmodels_fisher_panel
+
+        contours = args.contours or TESTS / u.EXAMPLES[EXAMPLE]["nmodels_focused_fisher"]
+        with contours.open(encoding="utf-8") as stream:
+            contour_digest = json.load(stream)["conditional_fisher_sha256"]
+        if sources["fisher"] != contour_digest:
+            parser.error("Contour and point files must use the same Fisher source.")
+        fisher_panel = saved_nmodels_fisher_panel(contours)
+        sources["contours"] = u.sha256_of(contours)
+    group = labels[0]
+    if args.points or args.combined:
+        group = "combined"
+    if 0 == rank:
+        print(f"{len(points)} {group} points, source SHA-256 {sources}", flush=True)
+        print(f"Resolved CAMB: {info['theory']['camb']['extra_args']}", flush=True)
+        print(f"MCMC native controls: {EXPECTED}", flush=True)
+        print(f"Comparison caps: {CAPS}", flush=True)
+    if args.dry_run:
+        return 0
+    if len(points) < size:
+        parser.error("Use at most one MPI rank per point.")
+    indices = range(
+        rank,
+        len(points),
+        size,
+    )
+    threads = int(os.environ["OMP_NUM_THREADS"])
+    (
+        local,
+        precision,
+        runtime,
+    ) = scan_partition(
+        info=info,
+        points=points,
+        indices=indices,
+        threads=threads,
+    )
+    runtime["input_sha256"] = sources
+    encoded_info = yaml_dump(info).encode()
+    runtime["configuration_sha256"] = hashlib.sha256(encoded_info).hexdigest()
+    part = (local, runtime)
+    gathered = comm.gather(part, root=0) if comm else [part]
+    if 0 != rank:
+        return 0
+    rows = []
+    for predictions, actual in gathered:
+        if actual != runtime:
+            raise ValueError("MPI ranks used different survey metrics, grids or settings")
+        rows.extend(predictions)
+    rows.sort(key=lambda row: row[0])
+    np.testing.assert_array_equal([row[0] for row in rows], np.arange(len(points)))
+    means = np.array([row[1] for row in rows])
+    delta = means[:, 0] - means[:, 1]
+    clustering = delta.copy()
+    clustering[:, :sum(runtime["sizes"][:2])] = 0.
+    # Full difference = clustering + galaxy–shear. Evaluate every term with
+    # the same masked inverse covariance and keep the signed cross term.
+    scores = paired_bias_distances(
+        free_residual=delta,
+        zero_residual=clustering,
+        precision=precision,
+    )
+    if not np.isfinite(scores).all() or np.any(0 > scores[:3]):
+        raise ValueError("Invalid survey prediction distances.")
+    args.output.mkdir(exist_ok=True, parents=True)
+    target = args.output / f"fkem_caps_{group}.npz"
+    ordered_rows = []
+    for point in points:
+        ordered_rows.append([point[name] for name in names])
+    np.savez_compressed(
+        target,
+        names=names,
+        values=ordered_rows,
+        row_ids=row_ids,
+        point_sha256=json.dumps(sources),
+        groups=labels,
+        caps=CAPS,
+        means=means,
+        center=[center[n] for n in names],
+        fisher_panel=json.dumps(fisher_panel),
+        precision=precision,
+        scores=scores,
+        score_names=[
+            "full",
+            "gg",
+            "gs",
+            "cross",
+        ],
+        configuration=yaml_dump(info),
+        runtime=json.dumps(runtime, sort_keys=True),
+    )
+    plot_cap_distances(target)
+    for label in np.unique(labels):
+        values = scores[0, labels == label]
+        print(
+            f"{label}: {sum(values < .2)}/{len(values)} below 0.2; "
+            f"maximum {max(values):.2g}"
+        )
+    print(f"Saved paired FKEM predictions and control readbacks to {target}")
+    if "focused" in labels:
+        _check_focused_distances(distances=scores[0, labels == "focused"], limit=.2)
+    return 0
+
+
+if "__main__" == __name__:
+    sys.exit(main())

@@ -108,6 +108,30 @@ TATT_GENERATORS = {
 # NMODELS_LIMIT is set, so the check reports its deltas without a bound.
 NMODELS_CURRENT_PRIOR = True
 NMODELS_EXAMPLES = (("example2", "Roman Fourier space - 3×2pt"),)
+# The table keeps 38 prior-valid rows and replaces the other 12 with
+# seeds 187 through 198. Reference-vector regeneration uses these same
+# coordinates instead of drawing another set of cosmologies.
+NMODELS_POINT_TABLES = {
+    "example2": (
+        "nmodels_points_example2.npz",
+        "20fce64b07f8f3052caa253bdc43bfc82e3787b9bc032397f99b915004a32014",
+    ),
+}
+# At fixed dark energy, vary all 31 sampled coordinates inside the joint
+# 95% Fisher ellipsoid and the analysis priors. Each of these 25 draws
+# must satisfy the prediction-distance test against its refined vector.
+NMODELS_FOCUSED_POINT_TABLES = {
+    "example2": (
+        "nmodels_focused_example2.npz",
+        "68a5d5d338fd04daea701d7a36c1ca240ea47a0ab3f5ede1238c0f0e6876a9f9",
+    ),
+}
+
+NATIVE_SCAN_CAMB = {
+    "AccuracyBoost": 1.05,
+    "k_per_logint": 10,
+    "kmax": 10.0,
+}
 
 
 # The three frozen configurations, by name. Keys of each entry:
@@ -133,6 +157,8 @@ EXAMPLES = {
         "frozen_module": "frozen_config_example2.py",
         "provenance": "EXAMPLE_EVALUATE2.yaml",
         "nmodels_fisher": "fisher_reference/3x2pt/contours.json",
+        "nmodels_focused_fisher": "fisher_reference/3x2pt/lcdm_accuracy_contours.json",
+        "nmodels_broad_scores": "data_vector/figures/accuracy_nmodels_example2_seed137.txt",
         "likelihood": "roman_fourier.combo_3x2pt",
         "tatt_dataset": "tatt_roman_fourier.dataset",
     },

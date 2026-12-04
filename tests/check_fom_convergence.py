@@ -18,11 +18,9 @@ measured noise. The test passes when the estimated change from Highest
 to Highest+1 is below 1%. CAMB computes every prediction; the
 candidate emulator is never evaluated.
 
-A failure means the default settings carry enough numerical noise to move
-the forecast by more than 1%. The run directory holds fisher/fom_accuracy.tsv,
-the effective settings and the measured and omitted columns: start there.
-The default benchmark is cosmic shear; --probe 3x2pt selects the full
-3x2pt benchmark.
+The one-percent threshold applies to the change between the last two
+settings for each target. The output records the selected columns and
+their estimated contribution. Unmeasured columns may also change.
 
 This file only calls compare_emulator_camb.main(fisher=True), which runs
 the shared Fisher routine of cosmolike_core/shared_test_units/. Run from
@@ -30,10 +28,12 @@ activated Cocoa with two MPI ranks:
     mpirun -n 2 --bind-to none python -m mpi4py \
       projects/roman_fourier/tests/check_fom_convergence.py --mpi
 
-Without --ladder the settings are Default, Higher, Highest and
-Highest+1, and the check compares Highest with Highest+1. --ladder
-joint (cosmic shear) or radial_then_joint (probes with galaxy
-clustering) runs a joint accuracy ladder instead (LADDERS below).
+The default screen starts at native boost 2, integration level 0, P(k,z)
+redshift refinement 2, radial factor 4 and FKEM cap 225. The next stages
+use native boosts 2, 3, 4 and levels 1, 2, 3, keeping the radial and
+redshift multipliers fixed. CAMB uses boost 1.05, 2, 3, 4 with 10, 50,
+75, 100 transfer samples per log interval. Both early exits are off at
+every stage. The optional named ladders below are separate radial tests.
 Every run reports three FoM targets from the same Fisher matrix: (w0,
 wa); (10^9 A_s, Omega_m) with w0 and wa marginalized; and (10^9 A_s,
 Omega_m) with w0 = -1 and wa = 0 fixed, which needs a fiducial at

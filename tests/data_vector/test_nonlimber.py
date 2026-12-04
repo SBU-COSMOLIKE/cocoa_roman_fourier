@@ -7,6 +7,7 @@ import os
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 
 import sys
+from pathlib import Path
 import unittest
 
 # The tests folder is not a package; put it on the import path so the
@@ -14,6 +15,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+import cosmolike_roman_fourier_interface as ci
 
 # Unit test: non-Limber galaxy clustering (adopt_limber_gg).
 #
@@ -26,7 +28,7 @@ import cocoa_test_utils as u
 # degrades at low ell and for narrow kernels. The likelihood yaml key
 # adopt_limber_gg chooses how C_ell^gg is computed:
 #
-#   adopt_limber_gg: 0 (the default): below ell = 200 the exact
+#   adopt_limber_gg: 0 (the default): below ell = 225 the FKEM
 #       projection, computed by cosmolike's C_cl_tomo with the split of
 #       Fang, Krause, Eifler & MacCrann (arXiv:1911.11947): an FFTLog
 #       integral of the linear power spectrum plus, in Limber, what
@@ -37,7 +39,7 @@ import cocoa_test_utils as u
 #
 # The lens galaxy redshift distributions are narrow, so the Limber
 # approximation fails at low ell for the clustering auto spectra; this
-# project defaults to the exact projection because the delta chi2 below
+# project defaults to FKEM because the delta chi2 below
 # is too large to absorb. This test measures what Limber would cost.
 #
 # It evaluates the frozen 3x2pt fiducial (NLA) three times in this pytest
@@ -98,7 +100,7 @@ TestNonLimberGG = u.nonlimber_suite(
 # degrades at low ell and for narrow kernels. The likelihood yaml key
 # adopt_limber_gs chooses how C_ell^gs is computed:
 #
-#   adopt_limber_gs: 0 (the default): below ell = 200 the exact
+#   adopt_limber_gs: 0 (the default): below ell = 225 the FKEM
 #       projection, computed by cosmolike's C_gs_tomo with the split of
 #       Fang, Krause, Eifler & MacCrann (arXiv:1911.11947): an FFTLog
 #       integral of the linear power spectrum plus, in Limber, what
@@ -111,7 +113,7 @@ TestNonLimberGG = u.nonlimber_suite(
 # whose kernels overlap in redshift (lens bin = source bin, or the
 # source bin in front of the lens bin, where the signal is the intrinsic
 # alignment of the sources times the lens density); this project defaults
-# to the exact projection because the delta chi2 below is too large to
+# to FKEM because the delta chi2 below is too large to
 # absorb (galaxy clustering has its own key, adopt_limber_gg; see
 # test_nonlimber.py). This test measures what Limber would cost.
 #
@@ -170,19 +172,17 @@ TestNonLimberGGL = u.nonlimber_suite(
 #
 #   nonlimber_lowrank_gg: 0 - FKEM (Fang, Krause, Eifler & MacCrann,
 #       arXiv:1911.11947): an FFTLog integral of the separable linear
-#       spectrum plus, in Limber, what linear theory misses. The
-#       default of every project.
+#       spectrum plus a Limber correction for nonlinear power. This is
+#       the Roman Fourier MCMC setting.
 #   nonlimber_lowrank_gg: 1 - the low-rank SVD engine
 #       (C_cl_tomo_lowrank in cosmo2D.c): the full nonlinear sqrt(P_g)
 #       decomposed into a short sum of separable terms, each projected
-#       by FFTLog, so the density-density term needs no Limber hand-off
-#       at any multipole. Built for thin spectroscopic lens bins; on
-#       this project's wide bins it is a consistency check.
+#       by FFTLog below the independent SVD clustering cap. The unequal-time
+#       power uses a geometric mean of the equal-time galaxy powers. RSD and
+#       magnification keep the FKEM treatment.
 #
-# Both are exact low-l projections, so the engine difference is small -
-# the SVD's rank truncation against FKEM's Limber hand-off of the
-# nonlinear density term - and the runtimes are comparable (wide bins
-# bring few rank rows). This test freezes both statements.
+# The measured distance compares the full survey predictions at these two
+# engine and cap settings. It is a regression at one fiducial cosmology.
 #
 # It evaluates the frozen 3x2pt fiducial (NLA) three times in one
 # process (FKEM, SVD, FKEM again) and computes
@@ -210,10 +210,8 @@ TestNonLimberGGL = u.nonlimber_suite(
 #
 #     python -m pytest ./projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
 
-# The engine delta chi2 of this project's frozen fiducial, measured
-# with rank 5 and the SVD cap of 150; FKEM uses its separate cap
-# of 200. The reference metadata records the validation thread count.
-# See assertion 4 of the module docstring.
+# Frozen fiducial engine comparison. Rank five uses SVD cap 150. The current
+# FKEM comparison uses the shared cap from the frozen likelihood.
 DCHI2_MEASURED = 0.02589806764
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
@@ -236,7 +234,7 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # tolerances (likelihood keys nonlimber_tolerance_gg = 0.002 and
 # nonlimber_tolerance_gs = 0.01 by default; 0 = no early exit). The
 # shared factory (cosmolike_core/shared_test_units/suites.py,
-# nonlimber_tolerance_suite) documents the checks. On example2:
+# nonlimber_tolerance_suite) documents the checks. The CPL Example 3 varies w0 and w0+wa:
 #
 #     This project's 3x2pt data vector is in Fourier space:
 #     C_gg_tomo_ells and C_gs_tomo_ells never take the early exit,
@@ -266,13 +264,29 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 
 # The bounds below come from this project's measurement (the values
 # are in the comment of the module docstring above).
+def _ordinary_nonlimber_inputs(
+    example,  # production CPL Evaluate YAML relative to the project root
+    tatt,  # the diagnostic uses the example's NLA settings
+):
+    """Read sampled w0, w0+wa and lens bias at the Roman Fourier CPL fiducial."""
+    from cobaya.yaml import yaml_load_file
+
+    assert not tatt
+    path = Path(__file__).resolve().parents[2] / example
+    info = yaml_load_file(str(path))
+    point = info.pop("sampler")["evaluate"]["override"]
+    return info, point
+
+
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
-    example="example2",
+    example="EXAMPLE_EVALUATE3.yaml",
     bias_parameter="roman_B1_8",
     expected_defaults=(0.002, 0.01),
-    expected_lmax_nonlimber=200,
+    expected_lmax_nonlimber=225,
+    evaluate_inputs=_ordinary_nonlimber_inputs,
+    interface=ci,
     change_bound=None,
     noise_bound=0.005,
     handoff_margin=0.1,
@@ -323,4 +337,74 @@ TestSsGsScaleCut = u.fourier_ss_gs_scale_cut_suite(
 
 
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if "--bias-study" in sys.argv[1:]:
+        from shared_test_units.nonlimber_bias import BiasStudy
+
+        # The eight quadratic biases join the 31 sampled coordinates of the
+        # joint ΛCDM example. Derivatives use the measured higher settings.
+        study = BiasStudy(
+            likelihood="roman_fourier.combo_3x2pt",
+            linear_names=tuple(f"roman_B1_{i}" for i in range(1, 9)),
+            bias_names=tuple(f"roman_B2_{i}" for i in range(1, 9)),
+            dimension=39,
+            amplitude=2.1,
+            cap=225,
+            radial=4,
+            fisher_integration=1,
+            sizes_getter="compute_data_vector_3x2pt_fourier_sizes",
+            fisher_camb={
+                "AccuracyBoost": 2.,
+                "k_per_logint": 50,
+                "kmax": 10,
+                "lens_potential_accuracy": 1.,
+            },
+        )
+        study.main(u=u, ci=ci, argv=sys.argv[1:])
+    elif "--plot-scale-cuts" in sys.argv[1:] or "--redraw-scale-cuts" in sys.argv[1:]:
+        import argparse
+        import tempfile
+        from shared_test_units.figures import plot_fourier_scale_cuts
+
+        parser = argparse.ArgumentParser(description="Plot the Fourier UV-fraction cuts.")
+        actions = parser.add_mutually_exclusive_group(required=True)
+        actions.add_argument(
+            "--plot-scale-cuts",
+            type=Path,
+            metavar="DIRECTORY",
+            help="Evaluate the frozen shear and two galaxy-lensing projections.",
+        )
+        actions.add_argument(
+            "--redraw-scale-cuts",
+            type=Path,
+            metavar="DIRECTORY",
+            help="Redraw the three saved cut grids without evaluating a model.",
+        )
+        args = parser.parse_args()
+        if args.plot_scale_cuts is not None:
+            # Freeze verification may change the working directory to Cocoa.
+            directory = args.plot_scale_cuts.resolve()
+            directory.mkdir(parents=True, exist_ok=True)
+            # Publish only a complete, verified set. A failed assertion leaves
+            # any previous plots and arrays in the user's directory intact.
+            with tempfile.TemporaryDirectory(dir=directory) as temporary:
+                stage = Path(temporary)
+                case = u.fourier_ss_gs_scale_cut_suite(
+                    u=u,
+                    name="TestSsGsScaleCut",
+                    example="example2",
+                    output_directory=stage,
+                )
+                suite = unittest.TestSuite()
+                for method in ("test_shear", "test_ggl_limber", "test_ggl_fkem"):
+                    suite.addTest(case(methodName=method))
+                result = unittest.TextTestRunner(verbosity=2).run(suite)
+                if not result.wasSuccessful():
+                    raise SystemExit(1)
+                image = plot_fourier_scale_cuts(directory=stage)
+                for file in stage.iterdir():
+                    file.replace(directory / file.name)
+                print(directory / image.name)
+        else:
+            print(plot_fourier_scale_cuts(directory=args.redraw_scale_cuts))
+    else:
+        unittest.main(verbosity=2)
