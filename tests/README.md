@@ -46,31 +46,31 @@ Run the sectors in separate Python invocations: they initialize different
 compiled-library state. Running one project at a time also avoids importing
 another project's same-named test helpers.
 
-**Step :one:**: activate Cocoa.
+**Step :one:** activate Cocoa.
 
 ```bash
 source start_cocoa.sh
 ```
 
-**Step :two:**: run the data-vector sector.
+**Step :two:** Use the [thread setup](data_vector/README.md#run_tests) and run the data-vector sector.
 
 ```bash
 python -m pytest ./projects/roman_fourier/tests/data_vector
 ```
 
-**Step :three:**: enable covariance generation.
+**Step :three:** enable covariance generation.
 
 ```bash
 unset IGNORE_COSMOLIKE_ROMAN_FOURIER_COVARIANCE
 ```
 
-**Step :four:**: compile the project.
+**Step :four:** compile the project.
 
 ```bash
 source ./projects/roman_fourier/scripts/compile_roman_fourier.sh
 ```
 
-**Step :five:**: run the covariance sector.
+**Step :five:** run the covariance sector.
 
 ```bash
 python -m pytest ./projects/roman_fourier/tests/covariance
@@ -91,32 +91,32 @@ Use the activated `Cocoa/` directory, as in [Running the tests](#running_tests).
 
 Hybrid examples can be checked without sampling:
 
-**Step :one:**: check configuration 1.
+**Step :one:** check configuration 1.
 
 ```bash
 python ./projects/roman_fourier/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
-**Step :two:**: check configuration 2.
+**Step :two:** check configuration 2.
 
 ```bash
 python ./projects/roman_fourier/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
 
+**Step :three:** check configuration 3.
+
+```bash
+python ./projects/roman_fourier/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
+```
+
 ## Slower numerical checks <a name="slower_checks"></a>
 
-Two numerical studies of the hybrid examples have their own sections in
-the data-vector guide:
-
-- [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
-  compares the candidate emulator with CAMB at the saved 50 broad and 25
-  focused cosmologies, with its figures. It refuses the saved references
-  until they are
-  [regenerated](data_vector/README.md#fisher_reference_regeneration)
-  at the examples' physics.
-- [FoM convergence](data_vector/README.md#fom-convergence)
-  gives the numerical setting every Fisher forecast uses, measured with
-  `--ladder` runs, and a quick screen: the example settings as an MCMC
-  runs them, then four settings, passing when each of the three
-  estimated Fisher figures of merit changes by less than 1% between the
-  last two.
+- [MCMC accuracy](data_vector/README.md#native_integration_accuracy)
+  compares integration controls first, then checks the combined native and
+  CAMB settings at a fiducial and across parameter space.
+- [Non-Limber cap comparison](data_vector/README.md#nonlimber_checks)
+  isolates the multipole handoff in the Fourier galaxy spectra.
+- [Hybrid-emulator accuracy](data_vector/README.md#hybrid-emulator-accuracy-test)
+  measures differences between complete EMUL2 and CAMB survey predictions.
+- [Fisher convergence](data_vector/README.md#fom-convergence) checks
+  derivatives separately using a complete baseline and selected refinements.

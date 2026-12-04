@@ -20,16 +20,26 @@ and stored reference values separately.
 We assume Cocoa is installed, users have run `conda activate cocoa`, the
 shell is Bash and the current folder is `cocoa/Cocoa`.
 
-**Step :one:**: activate Cocoa's private Python environment.
+**Step :one:** Activate Cocoa.
 
-    source start_cocoa.sh
+```bash
+source start_cocoa.sh
+```
 
-**Step :two:**: compile this project's interface with covariance enabled.
+**Step :two:** Enable Roman Fourier and its covariance bindings.
 
-    unset IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE
-    unset IGNORE_COSMOLIKE_ROMAN_FOURIER_COVARIANCE
-    source projects/roman_fourier/scripts/compile_roman_fourier.sh
+```bash
+unset IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE IGNORE_COSMOLIKE_ROMAN_FOURIER_COVARIANCE
+```
 
-**Step :three:**: run the covariance checks.
+**Step :three:** Build the Roman Fourier interface.
 
-    python -m pytest projects/roman_fourier/tests/covariance
+```bash
+source projects/roman_fourier/scripts/compile_roman_fourier.sh
+```
+
+**Step :four:** Run the covariance checks in a fresh process with eight OpenMP threads available and one BLAS thread.
+
+```bash
+OMP_NUM_THREADS=8 OMP_THREAD_LIMIT=8 COCOA_TEST_OMP_THREADS=8 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python -m pytest -sv projects/roman_fourier/tests/covariance
+```

@@ -1,0 +1,16 @@
+# Roman Fourier space cosmic shear, NLA, frozen configuration example1
+# CAMB {'AccuracyBoost': 1.05, 'k_per_logint': 10, 'kmax': 10.0}, HMCode2020, N_eff = 3.046
+# Configured non-Limber likelihood controls: {'lmax_nonlimber': 225, 'nonlimber_tolerance_gg': 0.002, 'nonlimber_tolerance_gs': 0.01, 'nonlimber_lowrank_gg': 0, 'nonlimber_lowrank_rank': 5, 'nonlimber_lowrank_lmax': 150}
+# reference (7, 1.0, 1.0, 1.0) = (integration_accuracy, _ss, _gs, _gg), 0.081935 s per evaluation
+# time = mean CosmoLike time per evaluation after one warm-up, 8 OpenMP threads, 1 BLAS thread
+# points = N-random-models seeds 161 141 192 160 148 162 142 179 186 147
+# integration_accuracy integration_accuracy_ss integration_accuracy_gs integration_accuracy_gg time_s delta_chi2_seed161 delta_chi2_seed141 delta_chi2_seed192 delta_chi2_seed160 delta_chi2_seed148 delta_chi2_seed162 delta_chi2_seed142 delta_chi2_seed179 delta_chi2_seed186 delta_chi2_seed147
+0 1 1 1 0.0736277 4.383e-05 0.00124961 0.215303 0.00225349 0.000592519 0.147943 15.1147 0.691079 13.563 57.2585
+0 1 4 2 0.0731807 4.383e-05 0.00124961 0.215303 0.00225349 0.000592519 0.147943 15.1147 0.691079 13.563 57.2585
+0 1 2 2 0.0738655 4.383e-05 0.00124961 0.215303 0.00225349 0.000592519 0.147943 15.1147 0.691079 13.563 57.2585
+0 1 4 4 0.0732397 4.383e-05 0.00124961 0.215303 0.00225349 0.000592519 0.147943 15.1147 0.691079 13.563 57.2585
+0 2 4 2 0.073856 5.08462e-05 0.00122222 0.00535619 0.0021399 0.000515175 4.49962 0.568697 2.59644 499.146 571.195
+1 1 1 1 0.0743961 0.000416096 4.57019e-05 0.0256972 0.000109858 9.28713e-05 25.6534 1.03942 1.69641 3225.58 2670.97
+1 1 2 2 0.0735574 0.000416096 4.57019e-05 0.0256972 0.000109858 9.28713e-05 25.6534 1.03942 1.69641 3225.58 2670.97
+2 1 1 1 0.0759388 4.24335e-05 8.44766e-06 0.0115175 1.79183e-05 0.00050749 0.699512 0.644796 0.186974 700.588 82.4017
+3 1 1 1 0.0758024 4.54391e-05 4.88351e-05 0.00118404 8.80845e-05 5.1562e-05 0.401225 0.154992 0.650841 21.215 27.8246

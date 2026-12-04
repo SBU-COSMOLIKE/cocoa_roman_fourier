@@ -1,0 +1,14 @@
+# Roman Fourier space native integration accuracy: candidates against the reference (7, 1.0, 1.0, 1.0) = (integration_accuracy, _ss, _gs, _gg)
+# largest delta chi2 over the ten points of each likelihood; time = mean CosmoLike time per evaluation after one warm-up, 8 OpenMP threads, 1 BLAS thread
+# reference time per evaluation [s]: shear_nla 0.081935 shear_tatt 0.101960 2x2pt_nla 0.193958 2x2pt_tatt 0.220386 3x2pt_nla 0.207128 3x2pt_tatt 0.225928
+# tail recommendation: delta chi2 < 0.2 at every point, then the lowest summed time; candidates within 0.05 of it go to the first listed
+# integration_accuracy integration_accuracy_ss integration_accuracy_gs integration_accuracy_gg max_delta_chi2_shear_nla max_delta_chi2_shear_tatt max_delta_chi2_2x2pt_nla max_delta_chi2_2x2pt_tatt max_delta_chi2_3x2pt_nla max_delta_chi2_3x2pt_tatt time_s_shear_nla time_s_shear_tatt time_s_2x2pt_nla time_s_2x2pt_tatt time_s_3x2pt_nla time_s_3x2pt_tatt time_s_total passes selected
+0 1 1 1 57.2585 64.8817 8.15091 8.32873 136.714 148.349 0.0736277 0.091438 0.112187 0.138503 0.11698 0.139328 0.672064 0 0
+0 1 4 2 57.2585 64.8817 0.39613 0.404058 137.654 149.337 0.0731807 0.0908597 0.113287 0.136777 0.116124 0.146084 0.676312 0 0
+0 1 2 2 57.2585 64.8817 0.0199313 0.0203368 137.716 149.403 0.0738655 0.0936654 0.118861 0.13951 0.119265 0.143656 0.688822 0 0
+0 1 4 4 57.2585 64.8817 0.397358 0.405316 137.654 149.336 0.0732397 0.0910317 0.113717 0.139036 0.120373 0.142349 0.679746 0 0
+0 2 4 2 571.195 602.187 0.39613 0.404058 1345.91 1394.4 0.073856 0.090954 0.1123 0.137706 0.134792 0.137717 0.687325 0 0
+1 1 1 1 3225.58 3319.97 0.0100423 0.0104368 8696.71 8860.17 0.0743961 0.0906871 0.11209 0.136122 0.119555 0.140712 0.673562 0 0
+1 1 2 2 3225.58 3319.97 0.38856 0.39641 8708.53 8872.14 0.0735574 0.0893891 0.119904 0.140124 0.13452 0.141011 0.698506 0 0
+2 1 1 1 700.588 718.427 0.397358 0.405317 1886.91 1917.8 0.0759388 0.0922517 0.116771 0.163909 0.121364 0.14253 0.712765 0 0
+3 1 1 1 27.8246 29.7788 0.0594477 0.0607323 65.8089 68.8642 0.0758024 0.092458 0.125395 0.147504 0.12672 0.144478 0.712358 0 0

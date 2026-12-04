@@ -187,13 +187,14 @@ model).
 
 The examples that vary dark energy use the CPL equation of state
 $`w(a)=w_0+w_a(1-a)`$, where $a$ is the scale factor, so $`w_0+w_a`$ is
-its early-time value. They enforce $`w_0+w_a < -0.4`$, the recommended
-upper limit for the linear matter-power emulator. Fixed $\Lambda$CDM uses
+its early-time value. The hybrid background emulator requires
+$`w_0\ge-1.35`$ and $`w_0+w_a\le-0.7`$. Fixed $\Lambda$CDM uses
 $`w_0+w_a=-1`$.
 
 > [!NOTE]
-> These hybrid examples remain experimental. The checks below verify the
-> workflow; assess emulator accuracy and posterior convergence for your analysis.
+> These hybrid examples remain experimental. All 25 Fisher-focused joint
+> predictions missed the $`\Delta\chi^2<0.2`$ accuracy target against CAMB.
+> The median distance was 0.97. [Measured emulator accuracy](tests/data_vector/README.md#emulator_figures).
 
 The `EXAMPLE_EMUL2` examples emulate the background expansion and matter
 power spectra. CosmoLike still computes the survey projections, bias and
@@ -346,12 +347,11 @@ chain with the suffix `.post.camb`. The chain must be finished, and the
 source chain's priors (the emulator caps and the amplitude cut) stay in
 force. Replace 1 with 2 or 3 to select the configuration.
 
-This step is required for the EMUL2 chains of this project: at the survey's
-signal-to-noise of 1110, the emulator's P(k) error shifts the 3x2pt
-$\chi^2$ by 0.57 at the fiducial, above the 0.2 accuracy rule. The shift
-grows away from the fiducial, so reweighted weights far from it can round
-to zero; check the "Effective number of weighted samples" line of the post
-log.
+Reweight the EMUL2 chains with CAMB before interpreting joint constraints.
+The two predictions at the same 25 Fisher-focused joint points differ by
+more than the accuracy target in every case. Read the effective number of
+weighted samples in the postprocessing log to assess how much of the chain
+contributes. [Measured distances and training support](tests/data_vector/README.md#emulator_figures).
 
 To reweight a Nautilus run instead, edit the `output:` key of the post YAML
 to the Nautilus prefix (`chains/EXAMPLE_EMUL2_NAUTILUS<n>`, or the run's
