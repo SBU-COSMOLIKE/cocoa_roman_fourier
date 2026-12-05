@@ -1,0 +1,90 @@
+{
+  "comparison": "Roman Fourier 3x2pt NLA, same synthetic data, physical point and covariance",
+  "fixed_controls": {
+    "accuracyboost": 1.0
+  },
+  "varied_control": "pk_z_refinement",
+  "camb": {
+    "halofit_version": "mead2020",
+    "nnu": 3.046,
+    "standard_neutrino_neff": 3.046
+  },
+  "frozen_manifest_sha256": "566ff9d94ff367cc2492e8c1246a55962ffd41b9eb7add86cbd7e15f6cbeaf42",
+  "point": {
+    "As_1e9": 2.1,
+    "H0": 67.32,
+    "ns": 0.96605,
+    "omegab": 0.04,
+    "omegam": 0.3,
+    "roman_A1_1": 0.6,
+    "roman_A1_2": -1.5,
+    "roman_B1_1": 1.4,
+    "roman_B1_2": 1.5,
+    "roman_B1_3": 1.6,
+    "roman_B1_4": 1.7,
+    "roman_B1_5": 1.8,
+    "roman_B1_6": 1.9,
+    "roman_B1_7": 2.0,
+    "roman_B1_8": 2.1,
+    "roman_DZ_S1": 0.0,
+    "roman_DZ_S2": 0.0,
+    "roman_DZ_S3": 0.0,
+    "roman_DZ_S4": 0.0,
+    "roman_DZ_S5": 0.0,
+    "roman_DZ_S6": 0.0,
+    "roman_DZ_S7": 0.0,
+    "roman_DZ_S8": 0.0,
+    "roman_M1": 0.0,
+    "roman_M2": 0.0,
+    "roman_M3": 0.0,
+    "roman_M4": 0.0,
+    "roman_M5": 0.0,
+    "roman_M6": 0.0,
+    "roman_M7": 0.0,
+    "roman_M8": 0.0
+  },
+  "rows": [
+    {
+      "redshift_multiplier": 1,
+      "fit_chi2": 0.2763551480184372,
+      "fit_chi2_change_from_x1": 0.0,
+      "prediction_distance_from_x1": 0.0,
+      "prediction_distance_from_x8": 0.36508364059372744,
+      "prediction_distance_from_x16": 0.3765893367081861
+    },
+    {
+      "redshift_multiplier": 2,
+      "fit_chi2": 0.01637324660032531,
+      "fit_chi2_change_from_x1": -0.2599819014181119,
+      "prediction_distance_from_x1": 0.18574571219036204,
+      "prediction_distance_from_x8": 0.030019852262100643,
+      "prediction_distance_from_x16": 0.03338334154130504
+    },
+    {
+      "redshift_multiplier": 4,
+      "fit_chi2": 0.011592235064489845,
+      "fit_chi2_change_from_x1": -0.2647629129539473,
+      "prediction_distance_from_x1": 0.3214993089442204,
+      "prediction_distance_from_x8": 0.0013851622334360501,
+      "prediction_distance_from_x16": 0.002177749131705508
+    },
+    {
+      "redshift_multiplier": 8,
+      "fit_chi2": 0.01670849543456688,
+      "fit_chi2_change_from_x1": -0.2596466525838703,
+      "prediction_distance_from_x1": 0.36508364059372744,
+      "prediction_distance_from_x8": 0.0,
+      "prediction_distance_from_x16": 8.928244933460272e-05
+    },
+    {
+      "redshift_multiplier": 16,
+      "fit_chi2": 0.01845630067859377,
+      "fit_chi2_change_from_x1": -0.2578988473398434,
+      "prediction_distance_from_x1": 0.3765893367081861,
+      "prediction_distance_from_x8": 8.928244933460272e-05,
+      "prediction_distance_from_x16": 0.0
+    }
+  ],
+  "precision_sha256": "1e8e57a5d7dd25c4c2fb4466177f206c748937ce64eba685a174fc7659cd2ee6",
+  "residuals_and_precision_products": "redshift_grid_scan.npz"
+}

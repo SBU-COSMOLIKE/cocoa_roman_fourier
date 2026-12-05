@@ -341,12 +341,35 @@ sets the effective CAMB transfer cutoff.
 
 With native boost 2, the effective CAMB cutoff of the MCMC settings is 20 Mpc⁻¹.
 
-Roman Fourier space evaluates the power at single multipole bands. In
-the redshift-grid test, refining the density of redshift nodes by two,
-four and eight times changed the joint score on synthetic data by
-0.25, 0.030 and 0.002. Boost 2 and redshift refinement 2 together give
-four times the base node density. Boost 2 also refines the convolution
-tables needed for the [TATT comparison](#cfastpt_fastpt).
+Roman Fourier space evaluates the power at single multipole bands. A
+fixed-point [redshift-grid scan](figures/redshift_grid_scan.json) holds
+CAMB settings, the physical parameters and the covariance fixed, sets
+`accuracyboost: 1`, and varies `pk_z_refinement`. Against the 16-fold
+grid, the prediction distances are:
+
+| Redshift-node multiplier | Joint prediction distance $`\Delta\chi^2`$ |
+| ---: | ---: |
+| 1 | 0.3766 |
+| 2 | 0.03338 |
+| 4 | 0.002178 |
+| 8 | 0.0000893 |
+
+The 8-to-16 distance is $`8.93\times10^{-5}`$. This fixed-point check
+shows why the base grid is insufficient. The MCMC setting of
+`accuracyboost: 2` with `pk_z_refinement: 2` gives four times the base
+redshift-node density; the grid-only residual at that density is small
+at this point. Boost 2 also
+refines the convolution tables needed for the
+[TATT comparison](#cfastpt_fastpt). The [saved residuals and precision
+products](figures/redshift_grid_scan.npz) reproduce every distance in
+the table.
+
+To repeat the scan from the activated Cocoa directory, run:
+
+```bash
+python projects/roman_fourier/tests/data_vector/redshift_grid_scan.py \
+  --output /tmp/roman_fourier_redshift_grid.json
+```
 
 The redshift-grid refinement stays at 2, the non-Limber radial boost
 stays at 4, and the radial grid ends at redshift 5. The refined joint

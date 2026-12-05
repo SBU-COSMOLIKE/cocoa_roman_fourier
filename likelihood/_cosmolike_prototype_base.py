@@ -254,9 +254,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # pk_z_refinement multiplies m on top of the boost, which still sets
     # every other grid. A Fourier-space data vector reads P(k, z) at fixed
     # multipoles, where the residual of the linear z interpolation does not
-    # average out as it does in a real-space transform: the 3x2pt chi2 of
-    # this project moves by 0.25, 0.030 and 0.002 from m = 1 to 2, 4 and 8
-    # (roman_real and lsst_y1 move by at most 0.004 from 1 to 2). The
+    # average out as it does in a real-space transform. The fixed-point
+    # 3x2pt scan in tests/data_vector/figures/redshift_grid_scan.json gives
+    # prediction distances 0.3766, 0.03338 and 0.002178 at m = 1, 2 and 4
+    # against m = 16. The
     # likelihood yaml files set accuracyboost 2 and pk_z_refinement 2,
     # so m = 4.
     zref = getattr(
