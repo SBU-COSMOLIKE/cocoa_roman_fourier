@@ -547,28 +547,14 @@ predictions with the original EE2 build at commit `ff59f66`. The
 largest measured prediction distance was
 $`\Delta\chi^2 = 3.5\times10^{-4}`$ (limit 0.2).
 
-The timing covers only the boost that the likelihood receives, on the
-same grid of 441 redshifts by 1,750 wavenumbers. CAMB and the survey
-projection are outside the timer. Each implementation runs one warm-up
-evaluation and then ten different cosmologies, with one BLAS thread.
-The table gives the change in mean boost time relative to the original
-serial implementation; negative values mean faster execution.
-
-| EE2 implementation | OpenMP threads | Change in mean boost time |
-| --- | ---: | ---: |
-| Original | Serial | 0% |
-| Cocoa | 1 | −83% |
-| Cocoa | 4 | −93% |
-| Cocoa | 8 | −95% |
-
-Cocoa returned identical boost arrays at all these thread counts. On
-this grid, the largest difference from the original boost was 0.74%. In
+Cocoa returned identical boost arrays at 1, 4 and 8 OpenMP threads.
+On the likelihood's grid of 441 redshifts by 1,750 wavenumbers, the largest difference from the original boost was 0.74%. In
 the figure, the color gives the shear prediction distance Δχ², computed
 after the projection with the survey covariance.
 
 ![Ten shear comparisons against the original EE2 across matter density and primordial amplitude](figures/ee2_modifications/ee2_modifications.png)
 
-**Repeat the matched comparison and timing** in a new directory:
+**Repeat the matched comparison** in a new directory:
 
 ```bash
 python projects/roman_fourier/tests/data_vector/test_matter_power.py \
@@ -582,7 +568,6 @@ and timing record:
 python projects/roman_fourier/tests/data_vector/test_matter_power.py --redraw-ee2 /tmp/roman_fourier_ee2
 ```
 
-[Matched timing table](figures/ee2_modifications/ee2_speed.tsv) ·
 [Measured grids and revisions](figures/ee2_modifications/ee2_timing.json) ·
 [Shear vectors and precision](figures/ee2_modifications/ee2_predictions.npz)
 
