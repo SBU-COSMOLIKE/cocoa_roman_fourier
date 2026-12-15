@@ -114,10 +114,12 @@ class TestHybridEmulator(unittest.TestCase):
         """
         from datetime import datetime, timezone
         from pathlib import Path
-        import subprocess
 
         project = Path(__file__).resolve().parents[2]
         root = project.parents[1]
+        sys.path.insert(0, str(root / "external_modules/code/cosmolike_core"))
+        from shared_test_units.worker_process import run_worker
+
         code = Path(
             os.environ.get(
                 "EMULATOR_CODE_DIR",
@@ -186,7 +188,7 @@ class TestHybridEmulator(unittest.TestCase):
                 count,
                 str(path),
             )
-        result = subprocess.run(
+        result = run_worker(
             [
                 sys.executable,
                 str(project / "tests/compare_emulator_camb.py"),
