@@ -309,8 +309,7 @@ def configure(**overrides):
     It must be finite and at least 4.0; invalid values leave _CONFIG intact.
 
     Arguments:
-      overrides = keyword form of any _CONFIG entry, e.g.
-                  configure(non_linear_emul=1).
+      overrides = keyword form of any _CONFIG entry, e.g. configure(non_linear_emul=1).
 
     Returns:
       nothing; later wrapper calls read the stored values.
@@ -367,12 +366,11 @@ def init_cosmolike(
     loads when asked, because the plotting cells never need it.
 
     Arguments:
-      CLprobe   = "xi" (cosmic shear: the shared code's name, from the
-                  real-space xi_+/-, selects C_ss here), "2x2pt",
-                  "3x2pt", ..., or None to skip init_probes for a
+      CLprobe   = "xi" (cosmic shear: the shared code's name, from the real-space xi_+/-, selects
+                  C_ss here), "2x2pt", "3x2pt", ..., or None to skip init_probes for a
                   plotting-only session.
-      with_data = True also loads covariance, mask and data vector,
-                  which get_chi2 and get_dv need; it requires CLprobe.
+      with_data = True also loads covariance, mask and data vector, which get_chi2 and get_dv
+                  need; it requires CLprobe.
 
     Returns:
       the parsed IniFile, for notebooks that read extra entries.
@@ -1498,21 +1496,19 @@ def get_dv(
     Requires init_cosmolike(CLprobe="xi", with_data=True).
 
     Arguments:
-      param = 1D float array in the FISHER_PARAM_NAMES layout, or None
-              for the fiducial vector.
-      AccuracyBoost = one overall accuracy multiplier, applied once.
-              CosmoLike's table boost becomes AccuracyBoost (the
-              CosmoLike-only CLAccuracyBoost stays 1.0), and the same
-              factor refines the redshift and k grids of the CAMB power
-              spectra handed to CosmoLike. The configured CAMB boost is
-              multiplied by 1 + (AccuracyBoost - 1)/3, and
-              get_camb_cosmology raises CAMB's kmax and k_per_logint with
-              it. The native integration level becomes
-              int(abs(3*(AccuracyBoost - 1))), so AccuracyBoost = 1 keeps
-              level 0. The Fourier multipole bins and the non-Limber cap
-              keep their initialization settings. In numerical_accuracy or fisher_accuracy, pass
-              1.0: that scope supplies literal CAMB and native settings,
-              including the local power-table redshift refinement.
+      param         = 1D float array in the FISHER_PARAM_NAMES layout, or None for the fiducial
+                      vector.
+      AccuracyBoost = one overall accuracy multiplier, applied once. CosmoLike's table boost
+                      becomes AccuracyBoost (the CosmoLike-only CLAccuracyBoost stays 1.0), and
+                      the same factor refines the redshift and k grids of the CAMB power spectra
+                      handed to CosmoLike. The configured CAMB boost is multiplied by 1 +
+                      (AccuracyBoost - 1)/3, and get_camb_cosmology raises CAMB's kmax and
+                      k_per_logint with it. The native integration level becomes
+                      int(abs(3*(AccuracyBoost - 1))), so AccuracyBoost = 1 keeps level 0. The
+                      Fourier multipole bins and the non-Limber cap keep their initialization
+                      settings. In numerical_accuracy or fisher_accuracy, pass 1.0: that scope
+                      supplies literal CAMB and native settings, including the local power-table
+                      redshift refinement.
 
     Returns:
       1D float64 array: the masked data vector (zeros where the mask
@@ -1580,10 +1576,10 @@ def get_ddv(
     an absolute step of one tenth of their individual prior width.
 
     Arguments:
-      index = position of the parameter in the FISHER_PARAM_NAMES layout.
-      h     = relative step (0.02 = two percent; absolute when the
-              fiducial value is zero).
-      CV    = fiducial parameter vector, or None for FISHER_PARAM_FID.
+      index         = position of the parameter in the FISHER_PARAM_NAMES layout.
+      h             = relative step (0.02 = two percent; absolute when the fiducial value is
+                      zero).
+      CV            = fiducial parameter vector, or None for FISHER_PARAM_FID.
       AccuracyBoost = forwarded to every get_dv evaluation.
 
     Returns:
@@ -1623,14 +1619,13 @@ def get_Fisher(
     when not passed, so init_cosmolike with data must have run).
 
     Arguments:
-      CV     = fiducial parameter vector, or None for FISHER_PARAM_FID.
-      h      = relative derivative step (see get_ddv).
+      CV            = fiducial parameter vector, or None for FISHER_PARAM_FID.
+      h             = relative derivative step (see get_ddv).
       AccuracyBoost = forwarded to every data-vector evaluation.
-      ddv    = derivative function, or None for get_ddv.
-      priors = {index: (mean, sigma)}, or None for
-               FISHER_GAUSSIAN_PRIORS.
-      invcov = inverse covariance of the masked data vector, or None
-               for ci.get_inv_cov_masked().
+      ddv           = derivative function, or None for get_ddv.
+      priors        = {index: (mean, sigma)}, or None for FISHER_GAUSSIAN_PRIORS.
+      invcov        = inverse covariance of the masked data vector, or None for
+                      ci.get_inv_cov_masked().
 
     Returns:
       the Fisher matrix, an (n_params, n_params) array.
@@ -1667,8 +1662,7 @@ def get_ddv_dkit(
 
     Arguments:
       index, CV, AccuracyBoost = as in get_ddv.
-      min_samples, fallback_mode = forwarded to derivkit (see
-               cnu.get_ddv_dkit).
+      min_samples, fallback_mode = forwarded to derivkit (see cnu.get_ddv_dkit).
 
     Returns:
       1D array, d(masked data vector)/d(parameter).

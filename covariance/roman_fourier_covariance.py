@@ -45,14 +45,16 @@ def configuration(
     number density; the densities below set the shot and shape noise.
 
     Arguments:
-        accuracy_boost = None keeps the boost of default.yaml; 1, 2, 4 or 8
-            refines the interpolation tables and the multipole cutoffs.
-        gaussian = optional mapping for the Gaussian spectra only:
-            nonlimber (bool), ia (none, NLA or TATT) and the amplitudes A1,
-            A2 and B_TA (see forecast.gaussian_model).
-        accuracy_overrides = internal controls of default.yaml given by
-            name (name=value); the ** in the signature collects them into a
-            dictionary.
+        accuracy_boost     = None keeps the boost of default.yaml; 1, 2, 4
+                             or 8 refines the interpolation tables and the
+                             multipole cutoffs.
+        gaussian           = optional mapping for the Gaussian spectra only:
+                             nonlimber (bool), ia (none, NLA or TATT) and
+                             the amplitudes A1, A2 and B_TA (see
+                             forecast.gaussian_model).
+        accuracy_overrides = internal controls of default.yaml given by name
+                             (name=value); the ** in the signature collects
+                             them into a dictionary.
     Returns:
         dict of fully resolved settings, every default the code applied
         included: cosmology, files, bands, densities, footprint, the
@@ -197,8 +199,8 @@ def initialize(
 
     Arguments:
         interface = the imported cosmolike_roman_fourier_interface module,
-            built with covariance support.
-        settings = resolved mapping from configuration().
+                    built with covariance support.
+        settings  = resolved mapping from configuration().
     Returns:
         dict of the CAMB input tables (the set_cosmology arrays), suitable
         for saving beside the results.
@@ -230,15 +232,17 @@ def compute(
 
     Arguments:
         interface = the compiled module, initialized by initialize().
-        settings = resolved mapping from configuration().
-        space = "real" (angular bins, the default of this function) or
-            "fourier" (E-mode bandpowers: this project's measurement and
-            the command-line default).
-        rows = None for the full layout, or an int32 [n_observable, 3]
-            table of (probe, field A, field B) rows to measure a subset.
-        progress = optional callable receiving (stage, elapsed_seconds).
-        backend = None for the notebook wrappers, interface.covariance for
-            the direct production bindings to the same C calculations.
+        settings  = resolved mapping from configuration().
+        space     = "real" (angular bins, the default of this function) or
+                    "fourier" (E-mode bandpowers: this project's measurement
+                    and the command-line default).
+        rows      = None for the full layout, or an int32 [n_observable, 3]
+                    table of (probe, field A, field B) rows to measure a
+                    subset.
+        progress  = optional callable receiving (stage, elapsed_seconds).
+        backend   = None for the notebook wrappers, interface.covariance for
+                    the direct production bindings to the same C
+                    calculations.
     Returns:
         dict with the "gaussian", "ssc", "cng" and "total" matrices
         [n_data, n_data] (dimensionless), the mean signals, diagnostics,

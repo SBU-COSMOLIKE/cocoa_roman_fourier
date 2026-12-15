@@ -148,8 +148,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           file (get_datavector returns 0.0).
 
     Arguments:
-      probe = cosmolike's probe name: "xi" (cosmic shear), "2x2pt" or
-              "3x2pt".
+      probe = cosmolike's probe name: "xi" (cosmic shear), "2x2pt" or "3x2pt".
 
     Returns:
       nothing.
@@ -1127,8 +1126,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         (yaml option cold_power: eisenstein_hu).
 
     Arguments:
-      lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's
-             lnP_linear (Fortran order: k index slow, z index fast)
+      lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's lnP_linear
+             (Fortran order: k index slow, z index fast)
       h    = H0/100
 
     Returns:
@@ -1169,8 +1168,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     n(z), which a user model may modify, is sent first.
 
     Arguments:
-      params = the current parameter point, name -> value; Cobaya passes
-               it as keyword arguments. A name absent from params takes 0.
+      params = the current parameter point, name -> value; Cobaya passes it as
+               keyword arguments. A name absent from params takes 0.
 
     Returns:
       nothing; cosmolike's source nuisance state is replaced.
@@ -1232,9 +1231,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     probes with lens galaxies, not for cosmic shear.
 
     Arguments:
-      params = the current parameter point, name -> value. A name absent
-               from params takes 1 for B1 (unit linear bias) and 0 for the
-               others.
+      params = the current parameter point, name -> value. A name absent from
+               params takes 1 for B1 (unit linear bias) and 0 for the others.
 
     Returns:
       nothing; cosmolike's lens nuisance state is replaced.
@@ -1289,9 +1287,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     """Return the log-likelihood of a model data vector.
 
     Arguments:
-      datavector = the model data vector, float64 [n_data] (1485 entries
-                   for the shipped dataset), zero outside the mask, as
-                   get_datavector returns it.
+      datavector = the model data vector, float64 [n_data] (1485 entries for the
+                   shipped dataset), zero outside the mask, as get_datavector
+                   returns it.
 
     Returns:
       -chi2/2, with chi2 = (d - m)^T C^-1 (d - m) over the kept entries,
