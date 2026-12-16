@@ -80,6 +80,7 @@ This guide records what Roman Fourier space runs and what it measured.
         1. [Redshift-table state](#nz_cache_roundtrip)
     12. [The non-Limber checks](#nonlimber_checks)
         1. [Cap comparison](#nonlimber_caps)
+        2. [Fourier cap scan](#fourier_cap_scan)
         2. [Galaxy clustering with free quadratic bias](#nonlimber_bias)
     13. [The sector-ladder cache check](#cache_ladder)
     14. [Setting sequences](#setting_sequences)
@@ -1463,6 +1464,54 @@ python projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py --red
 ```
 
 For the two extreme points, use `/tmp/roman_fourier_caps/fkem_cap_extrema.npz`.
+
+#### Fourier cap scan <a name="fourier_cap_scan"></a>
+
+The [separate Fourier cap scan](nonlimber_settings_scan.py) compares the
+ordinary 3×2pt FKEM prediction with caps 800, 1200, …, 4800 against an
+independent cap-5000 reference. It also scores the production setting. The
+50 broad and 25 focused ΛCDM rows come from the checksum-pinned
+[`nmodels_points_example2.npz`](../nmodels_points_example2.npz) and
+[`nmodels_focused_example2.npz`](../nmodels_focused_example2.npz) banks.
+Cosmology, nuisance parameters, CAMB spectra and ordinary native accuracy
+stay fixed at each point; both non-Limber early exits are zero for the cap
+comparisons. CAMB runs once per point. All 15 Fourier band centers are
+measured through multipole 4000.
+
+The scan uses the full retained 3×2pt precision to report joint
+$`\Delta\chi^2`$, separate galaxy-clustering (gg) and galaxy–shear (gs)
+terms, and their **signed covariance cross term**. These terms sum to the
+joint distance. Cosmic shear must stay unchanged. The run checks the native
+cap and tolerance readbacks, restores the production prediction exactly,
+and reports the 4800-to-5000 change separately. That last comparison checks
+coverage at the measured band centers; it does not test radial-grid or
+projection-engine convergence. The [cap-225/400 comparison](#nonlimber_caps)
+and its saved results remain the earlier, finite-reference study.
+
+From the activated `Cocoa/` directory with the threads set in
+[Running the tests](#run_tests), use a fresh output directory:
+
+**Step :one:**: Check the archived inputs and resolved settings without evaluating the models.
+
+```bash
+python projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py --fourier-cap-scan --dry-run --output /tmp/roman_fourier_fourier_caps
+```
+
+**Step :two:**: Run the scan. The end-to-end runner also runs this step in
+stage 2; its 90-core allocation uses six MPI ranks with 15 threads each.
+
+```bash
+mpirun -n 6 --bind-to none python -m mpi4py projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py --fourier-cap-scan --mpi --output /tmp/roman_fourier_fourier_caps
+```
+
+Read `fourier_cap_scan.npz` for the vectors, precision, point coordinates,
+settings and four score terms. `fourier_cap_scan.json` gives group maxima
+and medians against cap 5000, plus the 4800-to-5000 comparison. An
+end-to-end run writes both under `tests/data_vector/figures/fourier_cap_scan/` in its run folder.
+
+The report lists the first scanned cap with full $`\Delta\chi^2<0.2`$ at
+every focused point, excluding the reference itself. Broad scores are
+advisory. The study leaves the example YAMLs unchanged.
 
 #### Galaxy clustering with free quadratic bias <a name="nonlimber_bias"></a>
 

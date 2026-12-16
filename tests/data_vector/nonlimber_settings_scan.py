@@ -25,11 +25,13 @@ import sys
 os.environ["COBAYA_NOMPI"] = "1"
 TESTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TESTS))
+sys.path.insert(0, str(TESTS.parent / "interface"))
 import numpy as np
 from cobaya.yaml import yaml_dump, yaml_load
 
 import cocoa_test_utils as u
 from shared_test_units.freeze import _read_freeze_source, configure_nmodels_threads
+from shared_test_units.baseline_yamls import tests_path
 from shared_test_units.nonlimber_bias import (
     native_projection_controls,
     paired_bias_distances,
@@ -39,7 +41,6 @@ from shared_test_units.suites import (
     _check_focused_distances,
     nmodels_current_info,
     nmodels_draw,
-    nmodels_focused_points,
 )
 
 
@@ -97,8 +98,18 @@ def load_scan_inputs(
         if expected != options[name]:
             raise ValueError(f"{name}: expected {expected}, got {options[name]}")
     if focused:
+        from shared_test_units.fourier_cap_scan import archived_focused_points
+
         table, digest = u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE]
-        points, held = nmodels_focused_points(u=u, example=EXAMPLE)
+        points, actual_digest = archived_focused_points(
+            u=u,
+            example=EXAMPLE,
+            info=info,
+            center=center,
+        )
+        if actual_digest != digest:
+            raise ValueError("The focused point pin changed during loading.")
+        held = [False] * len(points)
         id_key = "proposal_indices"
         count = 25
     else:
@@ -106,7 +117,7 @@ def load_scan_inputs(
         points, held = nmodels_draw(u=u, example=EXAMPLE)
         id_key = "seeds"
         count = 50
-    with np.load(TESTS / table, allow_pickle=False) as bank:
+    with np.load(tests_path(u, table), allow_pickle=False) as bank:
         names = bank["names"].tolist()
         row_ids = bank[id_key]
         values = bank["values"]
@@ -123,11 +134,21 @@ def load_scan_inputs(
     if focused:
         sources["fisher"] = focus_fisher_sha
     if both:
+        from shared_test_units.fourier_cap_scan import archived_focused_points
+
         path, focused_sha = u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE]
-        extra, flags = nmodels_focused_points(u=u, example=EXAMPLE)
+        extra, actual_digest = archived_focused_points(
+            u=u,
+            example=EXAMPLE,
+            info=info,
+            center=center,
+        )
+        flags = [False] * len(extra)
+        if actual_digest != focused_sha:
+            raise ValueError("The focused point pin changed during loading.")
         if 25 != len(extra) or any(flags):
             raise ValueError("Expected 25 complete Fisher-region draws.")
-        with np.load(TESTS / path, allow_pickle=False) as bank:
+        with np.load(tests_path(u, path), allow_pickle=False) as bank:
             row_ids = np.concatenate((row_ids, bank["proposal_indices"]))
             sources["fisher"] = str(bank["fisher_sha256"])
         points.extend(extra)
@@ -699,6 +720,11 @@ def main():
         help="Validate the settings and point bank.",
     )
     parser.add_argument(
+        "--fourier-cap-scan",
+        action="store_true",
+        help="Measure the matched 3x2pt mean at caps 800 through 5000.",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=TESTS.parent / "chains" / "nonlimber_caps",
@@ -729,6 +755,45 @@ def main():
         default=600,
     )
     args = parser.parse_args()
+    if args.fourier_cap_scan:
+        if args.focused or args.combined or args.points or args.redraw:
+            parser.error("--fourier-cap-scan reads both named point banks itself.")
+        if args.refine_focused or args.extrema:
+            parser.error("The Fourier cap scan cannot combine with legacy refinements.")
+        from shared_test_units.fourier_cap_scan import archived_focused_points, run
+
+        u.require_cocoa_environment()
+        configure_nmodels_threads(u=u)
+        info, points, names, row_ids, groups, sources, center = load_scan_inputs(
+            focused=False,
+        )
+        focused_points, focused_sha = archived_focused_points(
+            u=u,
+            example=EXAMPLE,
+            info=info,
+            center=center,
+        )
+        points.extend(focused_points)
+        groups = np.concatenate((groups, np.full(25, "focused")))
+        sources["focused"] = focused_sha
+        inputs = {
+            "project": "roman_fourier",
+            "info": info,
+            "points": points,
+            "groups": groups,
+            "sources": sources,
+            "likelihood": LIKELIHOOD,
+            "engine": 0,
+            "sizes": (540, 825, 120),
+            "bands": 15,
+        }
+        return run(
+            u=u,
+            inputs=inputs,
+            output_dir=args.output.resolve(),
+            mpi=args.mpi,
+            dry_run=args.dry_run,
+        )
     if args.refine_focused or args.extrema:
         if args.mpi or int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
             parser.error("Run the saved-row refinement in one process.")
