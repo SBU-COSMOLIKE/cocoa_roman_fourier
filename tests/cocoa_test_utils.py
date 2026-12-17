@@ -57,11 +57,11 @@ if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
 import shared_test_units as _cct
 from shared_test_units import baseline_yamls as _cct_baseline
-FROZEN_DIR = _cct_baseline.test_output(tests_dir=TESTS_DIR, relative="frozen")
-MANIFEST_FILE = _cct_baseline.test_output(
-    tests_dir=TESTS_DIR,
-    relative="manifest_sha256.json",
-)
+# Resolve the run's copy without creating folders when a check only
+# reads inputs. The writers create directories when they save files.
+_RUN_TESTS = _cct_baseline.run_tests_dir() or TESTS_DIR
+FROZEN_DIR = os.path.join(_RUN_TESTS, "frozen")
+MANIFEST_FILE = os.path.join(_RUN_TESTS, "manifest_sha256.json")
 REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 # shared_test_units.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
@@ -130,6 +130,8 @@ NMODELS_FOCUSED_POINT_TABLES = {
         "68a5d5d338fd04daea701d7a36c1ca240ea47a0ab3f5ede1238c0f0e6876a9f9",
     ),
 }
+# These pinned rows use the archived joint 95% draw procedure.
+NMODELS_ARCHIVED_FOCUSED = True
 # Only the standalone cost diagnostic takes its timing row from this
 # archived, file-pinned joint 95% bank.
 ACCURACY_DIAGNOSTIC_ARCHIVED_TIMING = True
