@@ -183,24 +183,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.l_max_shear = ini.float("l_max_shear")
 
     # ------------------------------------------------------------------------
-    # The 1D redshift grid of the background tables (comoving distance and
-    # growth factor): three uniform blocks, [0, 3) where the galaxies are,
-    # [3, 50.1) for the high-z tail of the lensing kernels, and
-    # [1070, 1100] around recombination, the source plane of CMB lensing
-    # (unused by the probes of this project). At accuracyboost 1
-    # (tmp = 1250) the low block has 1000 nodes, dz = 0.003; the max(...)
-    # floors keep every block populated at small boosts.
+    # Distance and growth need a uniform grid through the galaxy kernels.
+    # Scale the interval count with redshift to preserve the low-z spacing.
+    # The other two blocks cover the high-z tail and recombination.
     tmp=int(1000 + 250*self.accuracyboost)
+    intervals_per_three = max(100, int(0.80 * tmp))
+    dense_intervals = int(np.ceil(5.0 * intervals_per_three / 3.0))
     self.z_interp_1D = np.concatenate(
         (
             np.linspace(
                 0.0,
-                3.0,
-                max(100,int(0.80*tmp)),
+                5.0,
+                dense_intervals,
                 endpoint=False,
             ),
             np.linspace(
-                3.0,
+                5.0,
                 50.1,
                 max(100,int(0.40*tmp)),
                 endpoint=False,
