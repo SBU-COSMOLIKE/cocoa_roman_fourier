@@ -23,8 +23,8 @@ import cocoa_test_utils as u
 from accuracy_run import CASES
 import cosmolike_roman_fourier_interface as ci
 import numpy as np
-from shared_test_units import survey_accuracy, survey_joint_draws
-from shared_test_units.survey_refinement import LIMIT
+from shared_test_units import survey_driver as survey_accuracy, survey_points_and_blocks as survey_joint_draws
+from shared_test_units.survey_points_and_blocks import LIMIT
 
 
 def _shear_vector(native, read, factor):

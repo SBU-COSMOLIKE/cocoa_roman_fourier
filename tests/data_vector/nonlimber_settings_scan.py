@@ -25,7 +25,7 @@ part (gg), a galaxy-shear part (gs) and their signed cross term.
 
 --fourier-cap-scan is a separate study: the matched 3x2pt mean at caps up
 to 5000 on the 50 broad and 25 focused points
-(shared_test_units/fourier_cap_scan.py); stage 2 of run_end_to_end.sh
+(shared_test_units/fourier_scans.py); stage 2 of run_end_to_end.sh
 runs it.
 
 Run from the Cocoa/ folder (start_cocoa.sh sourced):
@@ -154,7 +154,7 @@ def load_scan_inputs(
             raise ValueError(f"{name}: expected {expected}, got {options[name]}")
     # Step 2: the point bank; each table is pinned by a SHA-256 digest
     if focused:
-        from shared_test_units.fourier_cap_scan import archived_focused_points
+        from shared_test_units.fourier_scans import archived_focused_points
 
         table, digest = u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE]
         points, actual_digest = archived_focused_points(
@@ -192,7 +192,7 @@ def load_scan_inputs(
     if focused:
         sources["fisher"] = focus_fisher_sha
     if both:
-        from shared_test_units.fourier_cap_scan import archived_focused_points
+        from shared_test_units.fourier_scans import archived_focused_points
 
         path, focused_sha = u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE]
         extra, actual_digest = archived_focused_points(
@@ -936,7 +936,7 @@ def main():
             parser.error("--fourier-cap-scan reads both named point banks itself.")
         if args.refine_focused or args.extrema:
             parser.error("The Fourier cap scan cannot combine with legacy refinements.")
-        from shared_test_units.fourier_cap_scan import archived_focused_points, run
+        from shared_test_units.fourier_scans import archived_focused_points, run
 
         u.require_cocoa_environment()
         configure_nmodels_threads(u=u)
@@ -970,6 +970,22 @@ def main():
             mpi=args.mpi,
             dry_run=args.dry_run,
         )
+    return _run_legacy_scan(args, parser)
+
+
+def _run_legacy_scan(
+    args,  # parsed CLI options
+    parser,  # parser for mode-specific errors
+):
+    """Run the FKEM comparison, saved-row refinements, or redraw mode.
+
+    Arguments:
+      args   = parsed command-line options.
+      parser = parser used to reject incompatible options.
+
+    Returns:
+      the process exit status.
+    """
     if args.refine_focused or args.extrema:
         if args.mpi or int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
             parser.error("Run the saved-row refinement in one process.")
