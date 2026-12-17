@@ -13,6 +13,33 @@ Use --extrema to repeat both grids at the two largest original distances.
 Use --redraw with the saved NPZ to reproduce its figure. A focused distance of 0.2
 or larger fails the check after the arrays have been saved. Cap 400 supplies
 a finite comparison and broad-tail results are advisory.
+
+Words used here. FKEM is the non-Limber projection of Fang, Krause,
+Eifler and MacCrann (arXiv:1911.11947); its cap lmax_nonlimber is the
+multipole below which it replaces the Limber approximation. The radial
+boost nonlimber_accuracyboost sets the number of comoving-distance nodes
+of its FFTLog grid (read_radial_nodes). The prediction distance of two
+masked vectors m_1 and m_2 is (m_1 - m_2)^T P (m_1 - m_2), with P the
+masked inverse covariance (the precision). It splits into a clustering
+part (gg), a galaxy-shear part (gs) and their signed cross term.
+
+--fourier-cap-scan is a separate study: the matched 3x2pt mean at caps up
+to 5000 on the 50 broad and 25 focused points
+(shared_test_units/fourier_cap_scan.py); stage 2 of run_end_to_end.sh
+runs it.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py \\
+        --combined --dry-run
+    mpirun -n 5 --bind-to none python -m mpi4py \\
+        projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py \\
+        --combined --mpi
+    python projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py \\
+        --refine-focused NPZ_FILE
+
+NPZ_FILE is the fkem_caps_combined.npz of a --combined scan. The records
+go to --output (default projects/roman_fourier/chains/nonlimber_caps/).
 """
 import argparse
 import hashlib
@@ -22,7 +49,12 @@ import os
 from pathlib import Path
 import sys
 
+# With --mpi the script splits the points over MPI ranks with mpi4py.
+# COBAYA_NOMPI=1 makes Cobaya behave as if it ran in one process, so each
+# rank builds its own model; Cobaya reads it when it is imported.
 os.environ["COBAYA_NOMPI"] = "1"
+# TESTS = the project's tests/ folder; it holds cocoa_test_utils.py, and
+# the folder next to it, interface/, the compiled interface
 TESTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TESTS))
 sys.path.insert(0, str(TESTS.parent / "interface"))
@@ -44,6 +76,8 @@ from shared_test_units.suites import (
 )
 
 
+# The 3x2pt example, the two FKEM caps compared, and the likelihood
+# settings the scan requires (the MCMC settings of the example)
 EXAMPLE = "example2"
 CAPS = (225, 400)
 LIKELIHOOD = "roman_fourier.combo_3x2pt"
@@ -75,7 +109,28 @@ def load_scan_inputs(
     archive=None,  # optional complete 75-point input file
     both=False,  # combine the two named project banks
 ):
-    """Check the expanded model and read the exact named input coordinates."""
+    """Check the expanded model and read the exact named input coordinates.
+
+    The model is the example2 configuration as the N-random-models check
+    expands it; its CAMB settings and the likelihood settings of EXPECTED
+    must hold, or the scan stops. The points are the 50 broad draws, the
+    25 focused draws, both banks, or a saved archive of 50 broad and 25
+    focused rows.
+
+    Arguments:
+      focused = True reads only the 25 conditional Fisher draws.
+      archive = path of a saved 75-point input file, or None.
+      both    = True appends the 25 focused draws to the 50 broad ones.
+
+    Returns:
+      (info, points, names, row_ids, labels, sources, center): the
+      resolved Cobaya input, the list of {name: value} points, the 31
+      parameter names, the seed or proposal index of each row, the group
+      of each row ("broad" or "focused"), the SHA-256 digests of the
+      input files, and the fiducial {name: value}.
+    """
+    # Step 1: the resolved model; its CAMB settings and the likelihood
+    # settings of EXPECTED must be the MCMC settings of the example
     info, center = nmodels_current_info(u=u, example=EXAMPLE)
     source = u.EXAMPLES[EXAMPLE]["provenance"]
     declared = _read_freeze_source(str(TESTS.parent), source)
@@ -97,6 +152,7 @@ def load_scan_inputs(
     for name, expected in EXPECTED.items():
         if expected != options[name]:
             raise ValueError(f"{name}: expected {expected}, got {options[name]}")
+    # Step 2: the point bank; each table is pinned by a SHA-256 digest
     if focused:
         from shared_test_units.fourier_cap_scan import archived_focused_points
 
@@ -124,6 +180,8 @@ def load_scan_inputs(
         focus_fisher_sha = str(bank["fisher_sha256"]) if focused else None
     if (count, 31) != values.shape or set(names) != set(center) or any(held):
         raise ValueError("Expected complete, varying 31-parameter ΛCDM rows.")
+    # the drawn points must equal the saved table row by row, and every
+    # parameter must vary across the rows (np.ptp = maximum - minimum)
     ordered_rows = []
     for point in points:
         ordered_rows.append([point[name] for name in names])
@@ -170,7 +228,12 @@ def load_scan_inputs(
             np.testing.assert_array_equal(labels, ["broad"] * 50 + ["focused"] * 25)
             rows = combined["values"][50:]
             metric = combined["fisher_precision"]
+            # cholesky raises unless the Fisher matrix is positive definite
             np.linalg.cholesky(metric)
+            # The squared Mahalanobis distance of each focused row from the
+            # center: offsets @ metric is (25, 31), and einsum "ij,ij->i"
+            # multiplies it element by element with offsets and sums each
+            # row, one number per row.
             offsets = rows - combined["center"]
             distances = np.einsum(
                 "ij,ij->i",
@@ -182,6 +245,9 @@ def load_scan_inputs(
                 combined["mahalanobis2"],
                 rtol=1.e-10,
             )
+            # For a Gaussian in d = 31 dimensions this distance follows a
+            # chi2 law with d degrees of freedom; chi2.ppf(.95, d) is its
+            # 95% quantile, the edge of the joint 95% region.
             if not np.all((distances >= 0.) & (distances <= chi2.ppf(.95, len(names)))):
                 raise ValueError("Focused inputs exceed the 31D joint Fisher region.")
             if digest != str(combined["broad_sha256"]) or (25, 31) != rows.shape:
@@ -195,6 +261,8 @@ def load_scan_inputs(
                 raise ValueError(
                     "Expected 25 distinct Fisher proposals with all coordinates varying."
                 )
+            # order[j] is the column of the prior's j-th parameter; logps is
+            # finite only inside every prior range
             prior = Prior(Parameterization(info["params"]), info_prior=info.get("prior"))
             order = [names.index(n) for n in prior.params]
             for row in rows:
@@ -223,7 +291,14 @@ def load_scan_inputs(
 
 
 def plot_cap_distances(path):
-    """Draw the saved prediction distances and matching Fisher contours."""
+    """Draw the saved prediction distances and matching Fisher contours.
+
+    Arguments:
+      path = a record of main (fkem_caps_<group>.npz).
+
+    Side effects:
+      writes the triangle figure next to the record, with suffix .png.
+    """
     import matplotlib
     from shared_test_units.figures import random_models_triangle
     from shared_test_units.nonlimber_bias import set_figure_style
@@ -266,13 +341,40 @@ def scan_partition(
     settings=None,  # ordered (radial boost, maximum multipole) pairs
     expected_precision=None,  # optional recorded inverse covariance for exact comparison
 ):
-    """Return paired means, the survey precision and verified native layout."""
+    """Return paired means, the survey precision and verified native layout.
+
+    Each row is evaluated once through Cobaya (CAMB and the production
+    settings), then at every (radial boost, cap) setting with both
+    early-exit tolerances at 0; CAMB does not run again. The first
+    setting must give the production vector bit for bit, every setting
+    must leave the shear block unchanged, and the production controls
+    must give back the production vector at the end.
+
+    Arguments:
+      info               = resolved Cobaya input of the example.
+      points             = list of {name: value} points (all rows).
+      indices            = the rows this process evaluates.
+      threads            = OpenMP threads of the compiled library.
+      settings           = list of (radial boost, cap) pairs; None means
+                           (4, 225) and (4, 400).
+      expected_precision = inverse covariance the model must reproduce
+                           exactly, or None.
+
+    Returns:
+      (results, precision, runtime): results = list of (row index, list
+      of masked vectors, one per setting); precision = the masked inverse
+      covariance, 1485 x 1485 with zero rows at the masked entries;
+      runtime = dict of the CAMB and native settings that ran, the block
+      sizes, the band centers and the precision's SHA-256.
+    """
     ci = _interface(u)
     if settings is None:
         settings = [(EXPECTED["nonlimber_accuracyboost"], cap) for cap in CAPS]
     results = []
     controls = []
     radial_nodes = []
+    # Step 1: the model; its runtime settings, precision and data-vector
+    # layout must be the expected ones
     with u.make_model(info) as model:
         likelihood = model.likelihood[LIKELIHOOD]
         for name, expected in EXPECTED.items():
@@ -283,6 +385,9 @@ def scan_partition(
             np.testing.assert_array_equal(precision, expected_precision)
         sizes = ci.compute_data_vector_3x2pt_fourier_sizes()
         ell = ci.get_binning_fourier_space()
+        # The Fourier 3x2pt layout: 36 shear pairs, 55 galaxy-shear pairs
+        # and 8 clustering bins, each in 15 bands; the mask keeps 1359 of
+        # the 1485 entries (a masked entry has a zero precision row).
         active = np.diag(precision) > 0
         expected_sizes = [
             540,  # cosmic shear
@@ -296,11 +401,14 @@ def scan_partition(
             or 15 != len(ell)
         ):
             raise ValueError(f"Invalid Roman Fourier layout or mask: {sizes}")
+        # Step 2, per row: one Cobaya evaluation (CAMB runs), then every
+        # setting through the compiled interface alone
         for index in indices:
             u.evaluate_chi2(model, points[index])
             ci.set_omp_threads(n=threads)
             _check_native_threads(ci=ci, expected=threads)
             production = np.asarray(ci.compute_data_vector_masked()).ravel()
+            # on the first row only: the CAMB settings that ran
             if not results:
                 _, transfers = model.theory["camb.transfers"].get_CAMB_transfers()
                 params = transfers.Params
@@ -323,6 +431,7 @@ def scan_partition(
                 )
                 if 5 != ci.get_nonlimber_zmax():
                     raise ValueError("Unexpected non-Limber redshift endpoint")
+            # no early exit, so every setting runs the full non-Limber range
             ci.init_nonlimber_tolerance(gg_tol=0., gs_tol=0.)
             pair = []
             for radial, cap in settings:
@@ -343,11 +452,15 @@ def scan_partition(
                 if not results:
                     controls.append(actual)
                     radial_nodes.append(nodes)
+            # the first setting is the production setting; the shear block
+            # (the first sizes[0] entries) never depends on the cap
             np.testing.assert_array_equal(pair[0], production)
             for vector in pair[1:]:
                 np.testing.assert_array_equal(pair[0][:sizes[0]], vector[:sizes[0]])
             if not np.isfinite(pair).all():
                 raise ValueError(f"Nonfinite prediction at row {index}")
+            # the likelihood's own controls must give back the production
+            # vector bit for bit
             ci.init_nonlimber_accuracy_boost(
                 nonlimber_boost=likelihood.nonlimber_accuracyboost,
             )
@@ -389,7 +502,26 @@ def read_radial_nodes(
     ci,  # compiled Roman Fourier interface
     boost,  # radial multiplier requested from that interface
 ):
-    """Check the radial grid in structs.h's Ntable after the native setter runs."""
+    """Check the radial grid in structs.h's Ntable after the native setter runs.
+
+    TablePrefix mirrors, in ctypes, the first fields of the C struct
+    Ntable (structs.h), in the same order and with the same C types, up
+    to the radial grid controls. ctypes.CDLL opens the loaded interface
+    again (the loader returns the copy already in memory), and in_dll
+    reads the global variable Ntable of that library through the mirror.
+
+    Arguments:
+      ci    = the compiled interface.
+      boost = the radial boost just passed to
+              init_nonlimber_accuracy_boost.
+
+    Returns:
+      NL_Nchi, the number of radial nodes.
+
+    Raises:
+      ValueError when NL_Nchi, NL_Nchi_boost or NL_zmax differ from the
+      requested values.
+    """
     import ctypes as ct
 
     class TablePrefix(ct.Structure):
@@ -412,6 +544,8 @@ def read_radial_nodes(
 
     table = TablePrefix.in_dll(ct.CDLL(ci.__file__), "Ntable")
     # The FFTLog grid rounds the product of boosts up to a power of two.
+    # Example: accuracyboost 2 and boost 4 give 2^3 = 8 and 511 x 8 + 1 =
+    # 4089 nodes.
     factor = 2 ** math.ceil(math.log2(EXPECTED["accuracyboost"] * boost))
     expected_nodes = 511 * factor + 1
     if (
@@ -440,9 +574,26 @@ def refine_archive(
 
     Return zero after saving all means and distances. A focused distance at or
     above 0.2 raises after the arrays and figure have been written.
+
+    Arguments:
+      source        = the combined 75-point cap comparison (.npz).
+      output        = folder of the new record.
+      focused       = True: all 25 focused rows at (4, 225),
+                      (radial, stability_cap) and (radial, cap). False:
+                      the worst broad and the worst focused row at radial
+                      boosts 4 and 8 and caps 225, 400, 600 and 1000.
+      cap           = the highest cap, the reference of the comparison.
+      radial        = radial boost at the higher caps.
+      stability_cap = intermediate cap at the same radial boost.
+      dry_run       = True checks the inputs and prints the plan only.
+
+    Returns:
+      0. The record, fkem_focused_cap<cap>_radial<radial>_stability<cap>.npz
+      or fkem_cap_extrema.npz, and its figure go to output.
     """
     from itertools import combinations, product
 
+    # Step 1: the settings and the name of the record
     info, center = nmodels_current_info(u=u, example=EXAMPLE)
     digest = u.sha256_of(source)
     if focused:
@@ -468,6 +619,8 @@ def refine_archive(
         output = output / "fkem_cap_extrema.npz"
     if source.resolve() == output.resolve():
         raise ValueError("Choose a separate output path for the refinement.")
+    # Step 2: the saved rows, which must come from this model and from the
+    # pinned broad bank
     with np.load(source, allow_pickle=False) as archived:
         if yaml_load(str(archived["configuration"])) != info:
             raise ValueError("The live model differs from the saved cap comparison.")
@@ -518,11 +671,15 @@ def refine_archive(
         settings=settings,
         expected_precision=metric,
     )
+    # Step 3: a setting the source scan also ran (radial boost 4, cap 225
+    # or 400) must give its saved mean bit for bit
     means = np.array([vectors for _, vectors in records])
     for column, setting in enumerate(settings):
         if 4 == setting[0] and setting[1] in CAPS:
             anchor_column = CAPS.index(setting[1])
             np.testing.assert_array_equal(means[:, column], anchors[:, anchor_column])
+    # Step 4: every pair of settings (first < second), each distance split
+    # as in main; clustering keeps only the clustering block of delta
     pairs = list(combinations(range(len(settings)), 2))
     scores = []
     for first, second in pairs:
@@ -538,6 +695,8 @@ def refine_archive(
     scores = np.array(scores)
     if not np.isfinite(scores).all() or np.any(0 > scores[:, :3]):
         raise ValueError("Invalid refinement distances.")
+    # Step 5: the record and its figure; then every focused row must stay
+    # below 0.2 against the reference setting
     output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         output,
@@ -581,7 +740,17 @@ def refine_archive(
 
 
 def plot_refinement(path):
-    """Plot each saved point's full prediction distance against the finest setting."""
+    """Plot each saved point's full prediction distance against the finest setting.
+
+    Arguments:
+      path = a record of refine_archive.
+
+    Side effects:
+      writes the figure next to the record, with suffix .png.
+
+    Raises:
+      ValueError when the legend overlaps the panel or the title.
+    """
     import matplotlib
     import matplotlib.pyplot as plt
     from shared_test_units.nonlimber_bias import set_figure_style
@@ -681,7 +850,14 @@ def plot_refinement(path):
 
 
 def main():
-    """Run one serial or MPI scan and save its common-metric comparisons."""
+    """Run one serial or MPI scan and save its common-metric comparisons.
+
+    Returns:
+      0 on success, the process exit status. The modes --fourier-cap-scan,
+      --refine-focused, --extrema and --redraw return from their own
+      branch; the default scan writes fkem_caps_<group>.npz and its figure
+      into --output.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mpi",
@@ -808,6 +984,7 @@ def main():
             stability_cap=args.stability_cap,
             dry_run=args.dry_run,
         )
+    # a refinement record has the key "pairs"; a scan record has none
     if args.redraw:
         with np.load(args.redraw, allow_pickle=False) as saved:
             refinement = "pairs" in saved
@@ -867,6 +1044,7 @@ def main():
         return 0
     if len(points) < size:
         parser.error("Use at most one MPI rank per point.")
+    # rank r takes the rows r, r + size, r + 2 size, ...
     indices = range(
         rank,
         len(points),
@@ -886,6 +1064,10 @@ def main():
     runtime["input_sha256"] = sources
     encoded_info = yaml_dump(info).encode()
     runtime["configuration_sha256"] = hashlib.sha256(encoded_info).hexdigest()
+    # gather is a collective call: every rank sends (its rows, runtime);
+    # rank 0 receives the list of all of them, the other ranks None. Every
+    # rank must report the same runtime (precision digest, grids,
+    # settings).
     part = (local, runtime)
     gathered = comm.gather(part, root=0) if comm else [part]
     if 0 != rank:
@@ -895,8 +1077,11 @@ def main():
         if actual != runtime:
             raise ValueError("MPI ranks used different survey metrics, grids or settings")
         rows.extend(predictions)
+    # order the rows by their index: the lambda returns row[0] as the key
     rows.sort(key=lambda row: row[0])
     np.testing.assert_array_equal([row[0] for row in rows], np.arange(len(points)))
+    # delta = cap 225 minus cap 400 at every row; clustering = its
+    # clustering block alone (the shear and galaxy-shear entries set to 0)
     means = np.array([row[1] for row in rows])
     delta = means[:, 0] - means[:, 1]
     clustering = delta.copy()

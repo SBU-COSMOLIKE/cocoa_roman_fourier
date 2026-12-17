@@ -1,4 +1,39 @@
-"""Matter-power models, baryonic feedback and numerical accuracy."""
+"""Check the matter-power models, baryonic feedback and their numerical accuracy.
+
+The classes of this file, each documented next to it:
+
+  - TestBaryonAccuracyAdvisory (BF0-BF7): default against high accuracy
+    for each baryonic-feedback method, advisory;
+  - TestBaryonDrift (BD1-BD7): each feedback method against its frozen
+    data vector;
+  - TestEE2Race (test 18): the race check with the Cocoa version of
+    EuclidEmulator2 (EE2) supplying the nonlinear matter power;
+  - TestCfastptVsFastptSweep (tests 15-17): the C code cfastpt against
+    the Python FAST-PT package for the TATT integrals;
+  - TestHalofitVsEE2 (NL1, NL2): CAMB's HMCode2020 prescriptions against
+    the EE2 gravity-only reference, advisory.
+
+Why: the nonlinear matter power and the TATT integrals enter every
+prediction, so a change of a model, or of its numerical accuracy, must
+show up as a delta chi2. A failing check prints the method, the point or
+the cosmology and its chi2 or delta chi2.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s ./projects/roman_fourier/tests/data_vector/test_matter_power.py
+
+Started as a script, the file runs one of three modes instead:
+
+    --ee2-benchmark NEW_FOLDER [--dry-run] [--install]
+        compare the installed EE2 with the original code on the survey's
+        own inputs and time the boost call alone
+        (shared_test_units/ee2_benchmark.py); --dry-run checks the inputs
+        without building EE2, --install publishes the records;
+    --redraw-ee2 RESULT_FOLDER
+        redraw the EE2 figures from a saved benchmark;
+    --redraw TABLE_FOLDER
+        redraw the NL1/NL2 comparison from its saved tables, no model.
+"""
 
 import os
 
@@ -211,7 +246,7 @@ TestCfastptVsFastptSweep = u.fastpt_sweep_suite(
 )
 
 
-# Advisory checks NL1-NL2: Halofit vs EuclidEmulator2.
+# Advisory checks NL1-NL2: HMCode2020 vs EuclidEmulator2.
 #
 # The likelihoods can source the nonlinear matter power from CAMB's
 # nonlinear model, HMCode2020 (halofit_version mead2020;
@@ -219,22 +254,26 @@ TestCfastptVsFastptSweep = u.fastpt_sweep_suite(
 # halo-model fit calibrated on N-body simulations, or from
 # EuclidEmulator2 (EE2, non_linear_emul: 1), an emulator trained
 # on N-body simulations. NL1 evaluates the cosmic-shear data vector and
-# NL2 the 3x2pt data vector with both sources at ten fixed cosmologies
-# across the omegam/ns/As space (NONLINEAR_COMPARISON_POINTS; every other
-# parameter stays at the frozen fiducial) and reports, at each cosmology,
-# the chi2 of the Halofit vector against the EE2 vector (delta^T C^-1
-# delta; the EE2 vector is that cosmology's fiducial, so the baseline is
-# zero by construction). Each source runs in its own worker subprocess.
+# NL2 the 3x2pt data vector at ten fixed cosmologies across the
+# omegam/ns/As space (NONLINEAR_COMPARISON_POINTS; every other parameter
+# stays at the frozen fiducial), with EE2 and with two HMCode2020 runs:
+# gravity only (mead2020) and with AGN feedback (mead2020_feedback,
+# log10(T_AGN/K) = 7.7). At each cosmology each HMCode2020 run reports
+# the chi2 of its vector against the EE2 vector (delta^T C^-1 delta; the
+# EE2 vector is that cosmology's fiducial). Each source runs in its own
+# worker subprocess.
 #
-# There is no pass/fail: the numbers say how much of the statistical
-# error budget the Halofit-vs-emulator difference consumes under the
-# chosen scale cuts, that is, whether Halofit is good enough for a real
-# data analysis with this mask. The checks read the --mask option of the
-# comparison sweeps (conftest.py): --mask=frozen (the contract mask, the
-# default) or --mask=ones (every data point kept). NL2 cannot run under
-# --mask=ones: with every data point kept the shipped 3x2pt covariance is
-# not positive definite and cosmolike aborts the model build
-# (IP::set_inv_cov), which pytest reports as an error of NL2.
+# No threshold applies: the checks require finite, nonnegative distances
+# and a vector that changes when feedback is on. The numbers say how much
+# of the statistical error budget the difference between the matter-power
+# models consumes under the chosen scale cuts. The checks read the --mask
+# option of the comparison sweeps (conftest.py): --mask=frozen (the
+# contract mask, the default) or --mask=ones (every data point kept); each
+# mask writes its own pair of tables under chains/nonlinear_comparison/.
+# NL2 cannot run under --mask=ones: with every data point kept the
+# shipped 3x2pt covariance is not positive definite and cosmolike aborts
+# the model build (IP::set_inv_cov), which pytest reports as an error of
+# NL2.
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
@@ -266,6 +305,9 @@ TestHalofitVsEE2 = u.nonlinear_suite(
 )
 
 
+# __name__ is "__main__" only when this file runs directly as a
+# script; pytest imports the module instead, so this block stays
+# idle under pytest
 if "__main__" == __name__:
     if "--ee2-benchmark" in sys.argv[1:] or "--redraw-ee2" in sys.argv[1:]:
         from shared_test_units.ee2_benchmark import main

@@ -3,7 +3,9 @@
 One scan varies a single numerical setting at the joint NLA fiducial.
 Six checks compare MCMC and refined predictions for cosmic shear, 2×2pt
 and 3×2pt under NLA and TATT. The measured quantity is the quadratic
-prediction distance delta.T @ precision @ delta on the retained data.
+prediction distance delta.T @ precision @ delta on the retained data,
+where delta is the difference of the two predictions and precision the
+inverse covariance of the masked data vector.
 
 The combined accuracy check reports the 50 broad-prior draws. It requires
 25 complete draws inside the conditional 31D ΛCDM Fisher region to meet
@@ -12,19 +14,70 @@ scan holds CAMB fixed and compares nine quadratures with level 7 at five
 high-clustering-amplitude draws and five additional high-alignment-exponent
 draws. Distances outside the target on this stress sample are advisory.
 
-Run from activated Cocoa:
+What a failure means. The one-setting scan, the six checks A1-A6 and the
+native integration scan print their distances and do not fail on their
+size. The N-random-models check fails when one of its 25 focused draws
+reaches delta chi2 = 0.2; the message lists those rows.
+test_focused_native_accuracy fails when, at one of the 25 draws
+of its probe, the MCMC quadrature differs from level 7 by delta chi2 of
+0.2 or more, or when the MCMC quadrature or level 7 differs that much
+from the finer setting (NATIVE_EXTENDED_FINER), or when the saved draws
+no longer match their pin; the message names the Fisher row.
+TestAccuracyBoundaries fails when the compiled library accepts or
+rejects the wrong integration_accuracy levels.
+
+Run the tests from the Cocoa/ folder (start_cocoa.sh sourced). The
+native integration scan takes hours, so pytest skips it unless
+COCOA_TEST_NATIVE_SCAN=1:
 
     python -m pytest -s projects/roman_fourier/tests/data_vector/test_accuracy.py
+
+Started as a script, the first argument selects one mode:
+
+    python projects/roman_fourier/tests/data_vector/test_accuracy.py MODE ...
+
+    --native-mpi --native-output NEW_FOLDER
+        the native integration scan on MPI ranks
+        (TestNativeIntegrationAccuracy);
+    --redraw-native TABLE_FOLDER
+        redraw the native figure from saved tables, without a model;
+    diagnose [--mpi] [--seed N] ...
+        the complete-model cost diagnostic
+        (shared_test_units/accuracy_diagnostic.py; diagnose --help lists
+        its options).
+
+A mode on MPI ranks starts with mpirun:
+
+    mpirun -n 2 --bind-to none python -m mpi4py \\
+        projects/roman_fourier/tests/data_vector/test_accuracy.py \\
+        --native-mpi --native-output NEW_FOLDER
 """
 
 import os
 import sys
 
+# The MPI modes split their work over MPI ranks with mpi4py.
+# COBAYA_NOMPI=1 makes Cobaya behave as if it ran in one process: each
+# rank builds and evaluates its own model, and Cobaya's own MPI handling
+# (meant for its samplers) never runs. Cobaya reads the variable when it
+# is imported, so it is set here, before any import that loads Cobaya.
+# COCOA_NATIVE_MPI=1 tells the shared native suite
+# (shared_test_units/native_integration.py) to use MPI.COMM_WORLD.
 if "--native-mpi" in sys.argv:
     os.environ["COBAYA_NOMPI"] = "1"
     os.environ["COCOA_NATIVE_MPI"] = "1"
+# sys.argv[1:2] is a list holding the first argument, or an empty list
+# when there is none (a slice never raises IndexError). diagnose may run
+# on MPI ranks (with --mpi); on one process the variable is harmless.
 if sys.argv[1:2] == ["diagnose"]:
     os.environ["COBAYA_NOMPI"] = "1"
+# A mode without MPI support, started by mpirun on R ranks, would run R
+# identical copies that write the same files; stop such a launch. An MPI
+# launcher puts the number of ranks into the environment before Python
+# starts, so no mpi4py import is needed to read it: OMPI_COMM_WORLD_SIZE
+# (Open MPI), PMI_SIZE (MPICH and Intel MPI), PMIX_SIZE (PMIx launchers,
+# such as Slurm's srun) and MV2_COMM_WORLD_SIZE (MVAPICH2). The check runs
+# only when the file is started as a script; pytest imports it.
 if "__main__" == __name__:
     launched_ranks = 1
     for key in ("OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE", "MV2_COMM_WORLD_SIZE"):
@@ -239,6 +292,10 @@ def _native_points():
     largest fiducial-normalized galaxy clustering amplitudes, followed by
     the five largest NLA redshift exponents among the remaining points.
     Stable sorting breaks ties by original row order.
+
+    Returns:
+      ten (seed, point) pairs: the seed of the draw and the dictionary of
+      its sampled parameters; the five amplitude rows come first.
     """
     points, held = nmodels_draw(u=u, example="example2")
     assert 50 == len(points) and not any(held)
@@ -250,6 +307,9 @@ def _native_points():
         cct.largest_amplitude_ratio(point=point, fiducial=fiducial)
         for point in points
     ]
+    # sorted(range(n), key=amplitudes.__getitem__) orders the row indices
+    # 0, ..., n-1 by amplitudes[index]; reverse=True puts the largest first,
+    # and [:5] keeps five. remaining = the other 45 row indices, in order.
     rows = sorted(range(len(points)), key=amplitudes.__getitem__, reverse=True)[:5]
     remaining = [index for index in range(len(points)) if index not in rows]
     exponents = [point["roman_A1_2"] for point in points]
@@ -283,6 +343,13 @@ def _native_reference(
     The checksum keeps every quadrature candidate at the same cosmologies
     and nuisance parameters. The returned directory holds the full draws
     and the bounded Fisher calibration that supplied them.
+
+    Arguments:
+      example = example1 (cosmic shear) or example2 (3x2pt).
+
+    Returns:
+      (directory, pin): tests/fisher_reference/ or its 3x2pt/ subfolder,
+      and the SHA-256 pin that its focused_nuisance_25.npz must match.
     """
     directory = os.path.join(u.TESTS_DIR, "fisher_reference")
     if "example2" == example:
@@ -314,6 +381,10 @@ def test_focused_native_accuracy(
     Each probe uses its own CPL Fisher calibration. NLA and TATT compare the
     same cosmologies and nuisances, with the extra TATT coefficients fixed at
     the project's test values.
+
+    Arguments:
+      family = a key of NATIVE_FAMILIES; pytest runs the function once
+               per entry of the parametrize list above.
     """
     directory, table_hash = _native_reference(NATIVE_FAMILIES[family]["example"])
     projection_suites.check_focused_native_accuracy(
@@ -338,11 +409,15 @@ if "__main__" == __name__:
         parser.add_argument("--native-mpi", action="store_true", required=True)
         parser.add_argument("--native-output", required=True, metavar="FRESH_DIRECTORY")
         args = parser.parse_args()
+        # One instance of the test class, for one method. The test method
+        # reads native_output from its instance; a set native_output also
+        # lifts the skip that pytest applies to the hours-long scan.
         test = TestNativeIntegrationAccuracy("test_native_integration_accuracy")
         test.native_output = args.native_output
         suite = unittest.TestSuite()
         suite.addTest(test)
         result = unittest.TextTestRunner(verbosity=2).run(suite)
+        # status 1 also for a skipped scan: the user asked for the scan
         raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
     elif sys.argv[1:2] == ["diagnose"]:
         from shared_test_units.accuracy_diagnostic import main

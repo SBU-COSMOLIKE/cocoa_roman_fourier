@@ -1,4 +1,40 @@
-"""Angular projection, non-Limber clustering and lensing checks."""
+"""Check the non-Limber clustering and galaxy-galaxy lensing predictions.
+
+Below a multipole cap (lmax_nonlimber, 225 in this project), the
+clustering spectra C_l^gg and the galaxy-galaxy lensing spectra C_l^gs
+are computed without the Limber approximation, which fails at low l for
+kernels that overlap in redshift. The tests, each documented next to its
+class:
+
+  - TestNonLimberGG, TestNonLimberGGL: each Limber flag reaches the C
+    code and changes only its own block of the data vector;
+  - TestNonLimberLowrankGG: the distance between the FKEM and low-rank
+    SVD clustering engines at the frozen fiducial keeps its measured
+    value;
+  - TestNonLimberTolerance: the early-exit tolerance, the FKEM hand-off
+    and the noise they put into finite-difference derivatives;
+  - TestSsGsScaleCut: the UV-fraction scale cut of C_ss and C_gs.
+
+A failure means that a non-Limber setting does not reach the C code,
+changes the wrong block, leaves state behind, or moves the frozen chi2
+or a measured delta chi2. Each message names the setting or the check.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s ./projects/roman_fourier/tests/data_vector/test_nonlimber.py
+
+Started as a script, the file runs one of these modes instead:
+
+    --bias-study STAGE ...
+        one stage of the quadratic-bias engine study
+        (shared_test_units/nonlimber_bias.py lists the stages);
+    --plot-scale-cuts FOLDER
+        run the three scale-cut checks and draw their figure into FOLDER;
+    --redraw-scale-cuts FOLDER
+        redraw that figure from the saved cut grids, without a model.
+
+Without these options, unittest runs the test classes.
+"""
 
 import os
 
@@ -262,13 +298,24 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #
 #     python -m pytest ./projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -s
 
-# The bounds below come from this project's measurement (the values
-# are in the comment of the module docstring above).
 def _ordinary_nonlimber_inputs(
     example,  # production CPL Evaluate YAML relative to the project root
     tatt,  # the diagnostic uses the example's NLA settings
 ):
-    """Read sampled w0, w0+wa and lens bias at the Roman Fourier CPL fiducial."""
+    """Read sampled w0, w0+wa and lens bias at the Roman Fourier CPL fiducial.
+
+    The shared tolerance suite calls this function for the configuration
+    and the point it evaluates.
+
+    Arguments:
+      example = the CPL Evaluate yaml, relative to the project folder.
+      tatt    = True asks for TATT intrinsic alignment; this comparison
+                runs with NLA only, so True fails the assertion below.
+
+    Returns:
+      (info, point): the Cobaya input dictionary without its sampler
+      block, and the {parameter: value} point of its evaluate override.
+    """
     from cobaya.yaml import yaml_load_file
 
     assert not tatt
@@ -278,6 +325,8 @@ def _ordinary_nonlimber_inputs(
     return info, point
 
 
+# The bounds noise_bound, handoff_margin and svd_margin come from this
+# project's measurement (the comment block above).
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
@@ -336,6 +385,9 @@ TestSsGsScaleCut = u.fourier_ss_gs_scale_cut_suite(
 )
 
 
+# __name__ is "__main__" only when this file runs directly as a
+# script; pytest imports the module instead, so this block stays
+# idle under pytest
 if "__main__" == __name__:
     if "--bias-study" in sys.argv[1:]:
         from shared_test_units.nonlimber_bias import BiasStudy
@@ -387,6 +439,7 @@ if "__main__" == __name__:
             directory.mkdir(parents=True, exist_ok=True)
             # Publish only a complete, verified set. A failed assertion leaves
             # any previous plots and arrays in the user's directory intact.
+            # The with block deletes the temporary folder at its end.
             with tempfile.TemporaryDirectory(dir=directory) as temporary:
                 stage = Path(temporary)
                 case = u.fourier_ss_gs_scale_cut_suite(
@@ -395,6 +448,8 @@ if "__main__" == __name__:
                     example="example2",
                     output_directory=stage,
                 )
+                # case is a test class; case(methodName=NAME) builds one
+                # instance of it that runs only the method NAME
                 suite = unittest.TestSuite()
                 for method in ("test_shear", "test_ggl_limber", "test_ggl_fkem"):
                     suite.addTest(case(methodName=method))
@@ -402,6 +457,8 @@ if "__main__" == __name__:
                 if not result.wasSuccessful():
                     raise SystemExit(1)
                 image = plot_fourier_scale_cuts(directory=stage)
+                # Path.replace moves each file into directory and
+                # overwrites a file of the same name there
                 for file in stage.iterdir():
                     file.replace(directory / file.name)
                 print(directory / image.name)

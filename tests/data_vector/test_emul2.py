@@ -6,6 +6,19 @@ and the hybrid matter emulator at 25 broad and 25 Fisher-focused points
 per probe, varying cosmology and nuisance parameters together. Each pair
 uses the same survey inverse covariance. The advisory test reports every
 distance outside 0.2 and requires a complete reference calculation.
+
+A failure of test_emul2_runtime_providers names the yaml: a quantity
+comes from another provider than the EMUL2 route declares, the posterior
+is not finite, or the compiled library does not run OMP_NUM_THREADS
+threads after an evaluation. The E5 comparisons (TestHybridEmulator)
+report large distances without failing; they fail when a point table
+lacks rows or the comparison is incomplete (a missing CAMB prediction,
+no valid vector), and pytest skips them when the emulator code or
+networks are not installed.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s ./projects/roman_fourier/tests/data_vector/test_emul2.py
 """
 
 import os
@@ -14,7 +27,11 @@ import unittest
 
 import pytest
 
+# The tests/ folder (one level up) holds cocoa_test_utils.py; insert(0, ...)
+# puts it first on the module search path.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# OpenMP reads OMP_NUM_THREADS when the compiled libraries load; setdefault
+# sets it only when the user has not set it.
 os.environ.setdefault("OMP_NUM_THREADS", os.environ.get("COCOA_TEST_OMP_THREADS", "4"))
 
 
@@ -30,7 +47,18 @@ os.environ.setdefault("OMP_NUM_THREADS", os.environ.get("COCOA_TEST_OMP_THREADS"
     ],
 )
 def test_emul2_runtime_providers(filename):
-    """Check the original Roman Fourier model, then its explicit sigma8(z=0) request."""
+    """Check the original Roman Fourier model, then its explicit sigma8(z=0) request.
+
+    The model is first built from the yaml as it is: H0 must come from the
+    input parameters and rdrag from emulrdrag, and the posterior must be
+    finite at the yaml's evaluate point (an MCMC yaml: at a valid random
+    point). Then sigma8 at z = 0 is requested, which emulmps must supply,
+    and the point is evaluated again.
+
+    Arguments:
+      filename = the yaml, relative to the project folder; pytest runs the
+                 function once per entry of the parametrize list.
+    """
     from ctypes import CDLL
     from pathlib import Path
 
@@ -45,6 +73,9 @@ def test_emul2_runtime_providers(filename):
     info = yaml_load_file(str(project / filename))
     sampler = info.pop("sampler")
     info.pop("output", None)
+    # CDLL opens the loaded interface a second time (the loader returns
+    # the copy already in memory), so omp_get_max_threads reports the
+    # OpenMP thread count the interface's next parallel region will use
     get_threads = CDLL(ci.__file__).omp_get_max_threads
     expected_threads = int(os.environ["OMP_NUM_THREADS"])
     with u.make_model(info) as model:
@@ -56,6 +87,9 @@ def test_emul2_runtime_providers(filename):
             point = sampler["evaluate"]["override"]
             posterior = model.logposterior(point, cached=False)
         else:
+            # draws points from the reference distribution of each sampled
+            # parameter (its prior when the yaml gives no ref), seed 42,
+            # until one has a finite posterior
             point, posterior = model.get_valid_point(
                 max_tries=50 * model.prior.d(),
                 random_state=np.random.default_rng(42),
