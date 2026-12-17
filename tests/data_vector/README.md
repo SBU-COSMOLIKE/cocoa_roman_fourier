@@ -1,5 +1,11 @@
 # Data-vector and likelihood tests
 
+> [!Warning]
+> Some tests may not fit a laptop's memory, even with one MPI process:
+> their finest accuracy settings hold tables of tens of GB in every
+> process. Check the memory a layout needs before running it, as
+> [Before you submit: check the memory](#memory_estimate) explains.
+
 [View all saved plots](FIGURES.md).
 
 The tests compare against a saved snapshot of the project, the folder
@@ -46,7 +52,7 @@ limit. The advisory checks are the accuracy checks of
 check asserts its stated condition.
 
 The CosmoLike core describes how each shared check works, in
-[the shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
+its README, section "The shared data-vector checks".
 This guide records what Roman Fourier space runs and what it measured.
 
 # Table of contents
@@ -293,7 +299,7 @@ $`\Delta\chi^2=(m_1-m_2)^T C^{-1}(m_1-m_2)`$ with the masked inverse covariance.
 
 Each standard configuration has four tests: the frozen-reference drift
 check and the race check, each with NLA and with TATT
-([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)).
+(mechanism: the CosmoLike core README, section "Frozen references and the race check").
 NLA (nonlinear alignment) and TATT (tidal alignment and tidal torquing)
 are the two intrinsic-alignment models. The TATT variants set these
 parameters:
@@ -442,7 +448,7 @@ check refines selected derivatives with its own
 CFASTPT is the C implementation of FAST-PT. FAST-PT is the code that
 computes the one-loop perturbation-theory tables of TATT and of
 nonlinear galaxy bias. FASTPT is the Python implementation.
-[The shared checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_fastpt)
+The shared checks (the CosmoLike core README, section "The CFASTPT vs FAST-PT sweep")
 describe the sweep, the zero-baseline construction and the `--high`
 and `--mask` options.
 
@@ -556,7 +562,7 @@ python projects/roman_fourier/tests/data_vector/test_matter_power.py \
 
 ### The EE2 modification tests <a name="ee2_tests"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2).
+Mechanism (the CosmoLike core README, section "The EE2 modification tests").
 EE2 multiplies the linear matter power by a nonlinear boost. Cocoa
 runs a modified EuclidEmulator2 build: the original code rebuilt the
 emulator at every call, ran its interpolation loops serially, could not
@@ -683,7 +689,7 @@ commands also write a PDF. [Shear grid](figures/fourier_scale_cuts/fourier_ss.np
 
 ### Native integration accuracy (`test_accuracy.py`) <a name="native_integration_accuracy"></a>
 
-[**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
+**Mechanism** (the CosmoLike core README, section "Accuracy checks").
 **How the three checks build on one another**
 
 1. Choose the MCMC settings of the line-of-sight integration on the
@@ -833,6 +839,21 @@ evaluation.
 [Six-family maxima and timings](figures/native_integration_selection.txt) ·
 [Joint TATT values at each cosmology](figures/native_integration_3x2pt_tatt.txt).
 
+> [!Warning]
+> The reference and finer-reference integration settings need far more
+> memory than the MCMC settings. At integration level 7 each radial panel
+> holds 8,192 Gauss–Legendre nodes, times the observable's multiplier,
+> and a lens bin can use two panels. Each MPI rank then holds a
+> galaxy–galaxy lensing table of 10 × (lens bins) × (multipoles) ×
+> (nodes) double-precision numbers (`C_gs_tomo_limber_work` in
+> `cosmolike/cosmo2D.c`). With multiplier 4 that is 5.2 MB per lens bin
+> and multipole: five lens bins and a thousand multipoles need 26 GB per
+> rank for this table alone. On a cluster node, run the steps that
+> compute these references with fewer MPI ranks and more OpenMP threads
+> per rank, and request the node's whole memory. A job that Slurm stops
+> with `OUT_OF_MEMORY` needs fewer ranks per node and a longer time
+> limit. On a laptop, run these steps with one or two ranks.
+
 #### Running the native integration check <a name="native_integration_running"></a>
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
@@ -876,7 +897,7 @@ python projects/roman_fourier/tests/data_vector/test_accuracy.py --redraw-native
 
 ### Accuracy checks (`test_accuracy.py`) <a name="accuracy_checks"></a>
 
-[**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
+**Mechanism** (the CosmoLike core README, section "Accuracy checks").
 These checks start from the MCMC integration settings selected in the
 [native check](#native_integration_accuracy). They read the frozen
 configuration, report differences and do not change the project
@@ -895,7 +916,7 @@ kinds of check:
   2×2pt and 3×2pt, each with NLA and with TATT.
 
 The combined checks use the values of the next table.
-[Accuracy settings and their meaning](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
+Accuracy settings and their meaning (the CosmoLike core README, section "Accuracy checks")
 
 <a name="accuracy_raised_settings"></a>
 
@@ -1068,7 +1089,7 @@ physics and parameters they were made for.
 
 ### The N-random-models check <a name="nmodels_check"></a>
 
-[**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels)
+**Mechanism** (the CosmoLike core README, section "The N-random-models check").
 The N-random-models check compares the MCMC prediction with a refined
 prediction at many saved random points in parameter space, not only at
 the fiducial.
@@ -1203,7 +1224,7 @@ broad draw.
 
 ### Baryonic feedback checks <a name="baryon_checks"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons):
+Mechanism (the CosmoLike core README, section "Baryonic feedback: accuracy and drift"):
 the accuracy checks (BF) report the $`\Delta\chi^2`$ between the MCMC
 and refined settings with each feedback model turned on. The drift
 tests (BD) compare the prediction of each feedback model with its frozen
@@ -1229,7 +1250,7 @@ its frozen value.
 
 ### The photo-z convention checks (`test_photoz_conventions.py`) <a name="photoz_conventions"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
+Mechanism (the CosmoLike core README, section "Photo-z convention checks"):
 the test changes one convention for reading the source and lens
 redshift distributions and compares the prediction with the default
 using $`\Delta\chi^2`$. The cosmology and nuisance parameters stay
@@ -1317,7 +1338,7 @@ convention or interpolation.
 
 ### The non-Limber checks <a name="nonlimber_checks"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber):
+Mechanism (the CosmoLike core README, section "Non-Limber checks"):
 the test keeps the cosmology, nuisance parameters and CAMB spectra
 fixed. It changes one projection and measures $`\Delta\chi^2`$ on the
 data rows that the mask keeps, with the full covariance. Only the
@@ -1599,7 +1620,7 @@ python -m pytest -s -v projects/roman_fourier/tests/data_vector/test_nonlimber_e
 
 ### The sector-ladder cache check <a name="cache_ladder"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_cache_ladder):
+Mechanism (the CosmoLike core README, section "The sector-ladder cache check"):
 CosmoLike keeps the tables computed for each group of parameters (a
 "sector"). It rebuilds a table only when its group changes. The test
 walks a "sector ladder" in one process. A sector ladder is a sequence of
@@ -1645,7 +1666,7 @@ python -m pytest -s -v \
 
 ### Setting sequences <a name="setting_sequences"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences):
+Mechanism (the CosmoLike core README, section "Setting sequences"):
 the test changes settings in an initialized likelihood, as a notebook
 does between evaluations. It compares the prediction bit for bit with
 a new process that saw only the final settings. Some changes would
@@ -2141,6 +2162,26 @@ for 24 hours. Each socket runs 3 MPI ranks with 15 OpenMP threads each.
 Its `#SBATCH` lines pin the maintainers' partition, qos and account; pass
 other values as `sbatch` options when the cluster needs them.
 
+<a name="memory_estimate"></a>**Before you submit: check the memory.** The finest settings of the
+tests allocate large tables in every MPI rank (the warning in
+[Running the native integration check](#native_integration_running)).
+`estimate_memory.py` (in CosmoLike's `shared_test_units/`) reads the project's test settings, without building a model or starting
+MPI, and prints the largest table estimate per rank and the total for
+each rank count you give, against the memory of the machine:
+
+```bash
+python external_modules/code/cosmolike_core/shared_test_units/estimate_memory.py projects/roman_fourier --ranks 1 4 10 18 --memory-gib 450
+```
+
+`--memory-gib 450` is the memory of one node of the UofA example. Inside
+a Slurm job the script reads the job's memory itself; on a laptop, omit
+the option and it reads the memory available at start. A rank count
+marked `OVER BUDGET` does not fit: use fewer MPI ranks, more OpenMP
+threads per rank and a longer time limit. The estimate covers the
+largest projection tables only, so leave room for CAMB, Python and the
+other stages. On a laptop, even one rank may not fit the finest
+settings: run those steps on a cluster.
+
 **With a batch job:**
 
 **Step :one:**: Check the scripts and saved inputs. From the main
@@ -2238,8 +2279,8 @@ Git does not track `chains/`.
 
 ## :interrobang: FAQ: What does this project's snapshot hold? <a name="frozen_copy"></a>
 
-[**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)
-[The shared checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)
+**Mechanism** (the CosmoLike core README, section "Frozen references and the race check").
+The shared checks (the CosmoLike core README, section "Frozen references and the race check")
 describe how the snapshot is protected. Each `frozen_config_*.py`
 stores a complete resolved Cobaya configuration and its evaluation
 point. The YAML copies let users compare the snapshot with the live
@@ -2255,7 +2296,7 @@ examples.
 
 All TATT variants evaluate against `frozen/data/tatt_roman_fourier.dataset`,
 a synthetic data vector generated when the snapshot was made
-([why](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)).
+(why: the CosmoLike core README, section "Frozen references and the race check").
 
 ## :interrobang: FAQ: How can maintainers refresh the snapshot? <a name="refreeze"></a>
 
