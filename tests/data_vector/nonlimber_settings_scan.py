@@ -1,5 +1,13 @@
 """Compare FKEM caps 225 and 400 on Roman Fourier clustering and galaxy–shear.
 
+How to read this file
+---------------------
+Start at main. The end-to-end run uses --fourier-cap-scan and sends
+both sets of points to fourier_scans.run. The two-cap calculation below
+is a separate diagnostic. Follow _run_legacy_scan to scan_partition
+for its predictions or refine_archive to repeat selected points on a
+denser radial grid.
+
 Evaluate CAMB once per saved cosmology and reuse that physical state at both
 caps. The cap change affects both projections. The reported full prediction
 distance includes their signed inverse-covariance cross term. Shear must be
@@ -42,6 +50,7 @@ NPZ_FILE is the fkem_caps_combined.npz of a --combined scan. The records
 go to --output (default projects/roman_fourier/chains/nonlimber_caps/).
 """
 import argparse
+from operator import itemgetter
 import hashlib
 import json
 import math
@@ -1093,8 +1102,9 @@ def _run_legacy_scan(
         if actual != runtime:
             raise ValueError("MPI ranks used different survey metrics, grids or settings")
         rows.extend(predictions)
-    # order the rows by their index: the lambda returns row[0] as the key
-    rows.sort(key=lambda row: row[0])
+    # itemgetter(0) reads the saved point index. Sorting by it restores
+    # the original input order after MPI returns the rows in rank order.
+    rows.sort(key=itemgetter(0))
     np.testing.assert_array_equal([row[0] for row in rows], np.arange(len(points)))
     # delta = cap 225 minus cap 400 at every row; clustering = its
     # clustering block alone (the shear and galaxy-shear entries set to 0)
