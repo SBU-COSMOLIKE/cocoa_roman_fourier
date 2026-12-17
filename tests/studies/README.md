@@ -67,18 +67,13 @@ python projects/roman_fourier/tests/studies/study_nz_reconstruction.py \
   --output projects/roman_fourier/chains/nz_reconstruction
 ```
 
-**Step :three:** Redraw the saved figure from copies of its two records in
-`chains/`. The figure is `reconstructions.png` in
-`chains/nz_reconstruction_redraw/`.
+**Step :three:** Redraw the saved figure from its two records. The figure
+is `reconstructions.png` in `chains/nz_reconstruction_redraw/`.
 
 ```bash
-mkdir -p projects/roman_fourier/chains/nz_reconstruction_redraw
-cp projects/roman_fourier/tests/studies/results/probability.json \
-  projects/roman_fourier/tests/studies/results/probability.npz \
-  projects/roman_fourier/chains/nz_reconstruction_redraw/
 python \
   external_modules/code/cosmolike_core/cosmolike_notebook_utils/plot_nz_reconstruction.py \
-  projects/roman_fourier/chains/nz_reconstruction_redraw
+  projects/roman_fourier/tests/studies/results
 ```
 
 [Comparison record](results/comparison.json), [default settings](results/defaults.json),
