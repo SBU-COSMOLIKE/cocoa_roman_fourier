@@ -916,7 +916,7 @@ ellipsoid and the model priors.
 and random seed.
 
 ```bash
-python projects/roman_fourier/tests/generate_frozen_reference.py --replay-focused-draws example2
+python projects/roman_fourier/tests/check_frozen_inputs.py --replay-focused-draws example2
 ```
 
 These 75 draws test the joint ΛCDM example. The hybrid-emulator CPL
@@ -936,7 +936,7 @@ same contours on tighter axes.
 published figure from its saved measurements into a new output path.
 
 ```bash
-python projects/roman_fourier/tests/generate_frozen_reference.py --plot-nmodels example2 \
+python projects/roman_fourier/tests/data_vector/plot_nmodels_accuracy.py --plot-nmodels example2 \
   --output projects/roman_fourier/chains/plot_nmodels/nmodels75.png
 ```
 
