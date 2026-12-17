@@ -34,3 +34,6 @@ _suite = build_nz_cache_tests(ci)
 test_zmid_convention_round_trip = _suite["zmid_convention"]
 test_reconstruction_round_trip = _suite["reconstruction"]
 test_interpolant_round_trip = _suite["interpolant"]
+test_ss_terminal_endpoint = _suite["ss_terminal_endpoint"]
+test_ss_endpoint_fallback = _suite["ss_endpoint_fallback"]
+test_ss_multiple_terminal_bins = _suite["ss_multiple_terminal_bins"]
