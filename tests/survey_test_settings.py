@@ -21,6 +21,7 @@ SETTINGS = {
     "fisher_keep_dark_energy": False,
     "fisher_amplitude_benchmark": None,
     "fisher_remove_amplitude_cut": False,
+    "bias_fisher": {},
     "bias_production": None,
     "bias_fourier_layout": True,
     "benchmarks": (
