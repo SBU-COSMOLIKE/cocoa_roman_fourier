@@ -936,7 +936,7 @@ same contours on tighter axes.
 published figure from its saved measurements into a new output path.
 
 ```bash
-python projects/roman_fourier/tests/data_vector/plot_nmodels_accuracy.py --plot-nmodels example2 \
+python projects/roman_fourier/tests/data_vector/plot_nmodels_accuracy.py --example example2 \
   --output projects/roman_fourier/chains/plot_nmodels/nmodels75.png
 ```
 
