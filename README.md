@@ -13,10 +13,11 @@
 4. [Unit tests](#roman_fourier_unit_tests)
 5. [Computing covariances](#computing_covariances)
 6. [Exploring notebooks](#notebooks)
-7. [Appendix: Which accuracy settings are available?](#accuracy)
-8. [Appendix: Which accuracy settings should I choose?](#accuracy_choice)
-9. [Appendix: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
-10. [Appendix: Which priors does EuclidEmulator2 need?](#ee2_priors)
+7. [Appendices about accuracy settings and priors](#appendix_accuracy)
+    1. [FAQ: Which accuracy settings are available?](#accuracy)
+    2. [FAQ: Which accuracy settings should I choose?](#accuracy_choice)
+    3. [FAQ: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
+    4. [FAQ: Which priors does EuclidEmulator2 need?](#ee2_priors)
 
 ## Running Cosmolike projects (Basic instructions) <a name="running_cosmolike_projects"></a> 
 
@@ -520,11 +521,15 @@ export CUDA_VISIBLE_DEVICES=""
 Nautilus writes weighted GetDist-compatible rows and a YAML convergence
 record. Reaching `--maxfeval` is not convergence. If the budget ends before
 any posterior samples are retained, only the checkpoint and a YAML record
-with `converged: false` are saved. Its prior transform uses
+with `converged: false` are saved.
+
+Its prior transform uses
 Cobaya's one-dimensional prior distributions; external prior factors enter
 once as additional log weight. Evidence with unnormalized external priors
 has that normalization limitation. These examples do not certify emulator
-accuracy or posterior convergence. Reweight a finished Nautilus chain with
+accuracy or posterior convergence.
+
+Reweight a finished Nautilus chain with
 the same `post/` YAMLs: edit the post YAML's `output:` key to the Nautilus
 prefix (Step four of the Cobaya MCMC section).
 
@@ -537,6 +542,7 @@ prefix (Step four of the Cobaya MCMC section).
 >    nodes. The tested UofA exclusion list is
 >    `--mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0`; adapt it to the cluster.
 >    On the tested UofA nodes this leaves `enp1s0f1np1` available.
+>
 >    Before launching, run `unset OMPI_MCA_btl_tcp_if_include` so an
 >    inherited inclusion list cannot conflict with the explicit exclusion.
 >    Keep `ib0` if routable IP-over-InfiniBand is the intended network. These
@@ -589,7 +595,7 @@ The `tests/` folder compares likelihood predictions against stored reference
 values, checks for race conditions from OpenMP threading, and measures the
 numerical error of the default accuracy settings.
 [tests/README.md](tests/README.md) describes the checks, how to run them,
-the input data snapshots, and how to refresh them.
+and the stored input snapshots.
 
 # Exploring notebooks <a name="notebooks"></a>
 
@@ -674,7 +680,7 @@ non-Gaussian (cNG) and total matrices before scale cuts.
 [covariance/README.md](covariance/README.md) explains compilation, the production
 CLI, exploratory notebooks, accuracy settings and output files.
 
-# Appendix <a name="appendix"></a>
+# Appendices about accuracy settings and priors <a name="appendix_accuracy"></a><a name="appendix"></a>
 
 ## FAQ: Which accuracy settings are available? <a name="accuracy"></a>
 
