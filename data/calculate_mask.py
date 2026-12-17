@@ -15,13 +15,26 @@ shear entry and the galaxy-galaxy lensing and clustering entries whose band
 center lies below LMAX_GC: 1359 entries. ones.mask keeps all 1485.
 
 The script reproduces the shipped data/roman_example.mask and
-data/ones.mask. It writes into the current folder, replacing files of the
-same name, so run it from data/:
+data/ones.mask in chains/calculate_mask/ by default. Use --output-dir
+to choose another folder:
 
     python calculate_mask.py
 """
 
+import argparse
+from pathlib import Path
+
 import numpy as np
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--output-dir",
+    type=Path,
+    default=Path(__file__).resolve().parent.parent / "chains/calculate_mask",
+    help="folder for the generated masks",
+)
+output_dir = parser.parse_args().output_dir
+output_dir.mkdir(parents=True, exist_ok=True)
 
 # ---- inputs: these must repeat data/roman_example.dataset (n_cl, l_min,
 # l_max, lens_ntomo, source_ntomo) and ggl_exclude of likelihood/*.yaml ----
@@ -89,14 +102,14 @@ mask = np.hstack([
     w_mask,
 ])
 np.savetxt(
-    "roman_example.mask",
+    output_dir / "roman_example.mask",
     np.column_stack((np.arange(0, len(mask)), mask)),
     fmt='%d %e',
 )
 
 ones = np.ones(len(mask))
 np.savetxt(
-    "ones.mask",
+    output_dir / "ones.mask",
     np.column_stack((np.arange(0, len(ones)), ones)),
     fmt='%d %e',
 )

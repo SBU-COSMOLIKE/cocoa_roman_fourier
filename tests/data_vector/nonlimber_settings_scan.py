@@ -301,7 +301,7 @@ def plot_cap_distances(path):
     """
     import matplotlib
     from shared_test_units.figures import random_models_triangle
-    from shared_test_units.nonlimber_bias import set_figure_style
+    from shared_test_units.plot_style import set_figure_style
 
     with np.load(path, allow_pickle=False) as data, matplotlib.rc_context():
         set_figure_style()
@@ -753,7 +753,7 @@ def plot_refinement(path):
     """
     import matplotlib
     import matplotlib.pyplot as plt
-    from shared_test_units.nonlimber_bias import set_figure_style
+    from shared_test_units.plot_style import set_figure_style
 
     with np.load(path, allow_pickle=False) as data:
         settings = data["settings"].tolist()
