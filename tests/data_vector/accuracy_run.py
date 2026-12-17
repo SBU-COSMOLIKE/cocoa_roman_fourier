@@ -19,22 +19,27 @@ sys.path.insert(0, str(CORE))
 from shared_test_units.survey_driver import Case, main
 
 
+# At steep alignment tilts, shear also needs a tighter Boltzmann solver.
+# Keep the two independent references common to shear and its joint probes.
 CASES = {
     "shear": Case(
         example=1,
         probe="cosmic_shear",
         reference=".",
+        refined_camb_reference=True,
     ),
     "2x2pt": Case(
         example=2,
         probe="combo_2x2pt",
         reference="3x2pt",
+        refined_camb_reference=True,
     ),
     "3x2pt": Case(
         example=2,
         probe="combo_3x2pt",
         reference="3x2pt",
         sampler=2,
+        refined_camb_reference=True,
     ),
     "w0wa_3x2pt": Case(
         example=3,
@@ -42,6 +47,7 @@ CASES = {
         reference="3x2pt",
         sampler=3,
         lcdm="3x2pt",
+        refined_camb_reference=True,
     ),
 }
 
