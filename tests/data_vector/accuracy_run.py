@@ -29,12 +29,14 @@ CASES = {
         refined_camb_reference=True,
     ),
     "2x2pt": Case(
+        fourier_bands=True,
         example=2,
         probe="combo_2x2pt",
         reference="3x2pt",
         refined_camb_reference=True,
     ),
     "3x2pt": Case(
+        fourier_bands=True,
         example=2,
         probe="combo_3x2pt",
         reference="3x2pt",
@@ -42,6 +44,7 @@ CASES = {
         refined_camb_reference=True,
     ),
     "w0wa_3x2pt": Case(
+        fourier_bands=True,
         example=3,
         probe="combo_3x2pt",
         reference="3x2pt",
