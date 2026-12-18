@@ -211,7 +211,7 @@ TestNonLimberGGL = u.nonlimber_suite(
 #       spectrum plus a Limber correction for nonlinear power. This is
 #       the Roman Fourier MCMC setting.
 #   nonlimber_lowrank_gg: 1 - the low-rank SVD engine
-#       (C_cl_tomo_lowrank in cosmo2D.c): the full nonlinear sqrt(P_g)
+#       (C_cl_tomo_lowrank in cosmo2D_nonlimber_svd.c): the full nonlinear sqrt(P_g)
 #       decomposed into a short sum of separable terms, each projected
 #       by FFTLog below the independent SVD clustering cap. The unequal-time
 #       power uses a geometric mean of the equal-time galaxy powers. RSD and
