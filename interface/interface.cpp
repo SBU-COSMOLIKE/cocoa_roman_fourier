@@ -87,7 +87,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
           accuracy_boost);
         cosmolike_interface::apply_pt_cfastpt_accuracy_boost(
           accuracy_boost);
-        cosmolike_interface::finalize_accuracy_boost();
+        Ntable.random = cosmolike_interface::RandomNumber::get_instance().get();
+        spdlog::debug("{}: {}", "init_accuracy_boost", cosmolike_interface::errends);
       },
       "Init accuracy and sampling Boost (may slow down Cosmolike a lot)",
       (py::arg("accuracy_boost") = 1.0).none(false),
@@ -129,7 +130,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("sigma2",
-      &cosmolike_interface::compute_sigma2,
+      &sigma2_field,
       "Mass variance sigma^2(M,a) from FFTLog; M in M_sun/h, "
       "field 0 = total matter, 1 = cold dark matter + baryons",
       (py::arg("M")).none(false),
@@ -182,7 +183,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("get_lensing_efficiency_nodes",
-      &cosmolike_interface::get_lensing_efficiency_nodes,
+      []() { return Ntable.N_a; },
       "Return Ntable.N_a, the lensing-efficiency scale-factor grid size"
     );
 
@@ -199,7 +200,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("get_nonlimber_zmax",
-      &cosmolike_interface::get_nonlimber_zmax,
+      []() { return Ntable.NL_zmax; },
       "Configured upper redshift of the non-Limber FFTLog grids"
     );
 
@@ -330,15 +331,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("initial_setup",
-      []() {
-        cosmolike_interface::initial_setup();
-        cosmolike_interface::reset_cosmo2D_accuracy_baseline();
-        cosmolike_interface::reset_redshift_spline_accuracy_baseline();
-        cosmolike_interface::reset_nonlimber_accuracy_baseline();
-        cosmolike_interface::reset_halo_accuracy_baseline();
-        cosmolike_interface::reset_cosmo3D_accuracy_baseline();
-        cosmolike_interface::reset_pt_cfastpt_accuracy_baseline();
-      },
+      &cosmolike_interface::initial_setup,
       "Initialize Cosmolike Variables to their Default Values"
     );
 
@@ -463,13 +456,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
         // lnP_linear, after it: sigma_cb^2(M,a) supplies
         // all halo statistics. An empty list removes the table of
         // the previous call, so a stale P_cb is never read.
-        if (io_lnP_linear_cb.empty()) {
-          clear_linear_power_spectrum_cb();
-        }
-        else {
-          set_linear_power_spectrum_cb(io_log10k_2D, io_z_2D,
-                                       arma::Col<double>(io_lnP_linear_cb));
-        }
+        set_linear_power_spectrum_cb(io_log10k_2D, io_z_2D,
+                                     arma::Col<double>(io_lnP_linear_cb));
         set_non_linear_power_spectrum(io_log10k_2D,io_z_2D,io_lnP_nonlinear);
         // growfac reads G linearly in z: the likelihood samples G on its
         // dense 1D grid (z_G) instead of the coarse z_2D grid of the power
@@ -881,7 +869,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
   // Halo model (halo.c)
   // --------------------------------------------------------------------
   m.def("hb1nu",
-      &cosmolike_interface::hb1nu_cpp,
+      &hb1nu,
       "Tinker et al. 2010 halo bias b(nu) at peak height "
       "nu = delta_c/sigma(M, a)",
       py::arg("nu").none(false),
@@ -889,7 +877,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("fnu",
-      &cosmolike_interface::fnu_cpp,
+      &fnu,
       "Tinker et al. 2010 multiplicity function f(nu) of the halo mass "
       "function at peak height nu (0 < a < 1)",
       py::arg("nu").none(false),
@@ -897,7 +885,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("conc",
-      &cosmolike_interface::conc_cpp,
+      &conc,
       "Halo concentration c(m) (Bhattacharya et al. 2013, Delta = 200 "
       "mean); m in M_sun/h, a = scale factor; cold variance and growth",
       py::arg("m").none(false),
@@ -905,7 +893,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("dlognudlogm",
-      &cosmolike_interface::dlognudlogm_cpp,
+      &dlognudlogm,
       "Slope dln nu/dln M of the peak height (cold field, at scale factor a); "
       "M in M_sun/h",
       py::arg("M").none(false),
@@ -913,14 +901,14 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("bias_norm",
-      &cosmolike_interface::bias_norm_cpp,
+      &bias_norm,
       "Halo-bias normalization int b(nu) f(nu) dnu over the tabulated "
       "mass range (cached table in a)",
       py::arg("a").none(false)
     );
 
   m.def("u_nfw_c",
-      &cosmolike_interface::u_nfw_c_cpp,
+      &u_nfw_c,
       "Fourier transform of the NFW profile, normalized to 1 at k = 0; "
       "k in (c/H0)^-1, m in M_sun/h",
       py::arg("c").none(false),
@@ -930,7 +918,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("ngal",
-      &cosmolike_interface::ngal_cpp,
+      &ngal,
       "HOD galaxy number density of lens bin ni in (c/H0)^-3 (cached "
       "table)",
       py::arg("ni").none(false).noconvert(),
@@ -938,7 +926,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     );
 
   m.def("bgal",
-      &cosmolike_interface::bgal_cpp,
+      &bgal,
       "HOD bias-weighted integral of lens bin ni (cached table)",
       py::arg("ni").none(false).noconvert(),
       py::arg("a").none(false)
