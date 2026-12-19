@@ -417,8 +417,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
     },
     pybind11::arg("n"),
     "Set the OpenMP thread count for cosmolike's internal parallel regions. "
-    "Must be called before any compute_* function if you've set because some "
-    "Python libraries silently call omp_set_num_threads(1)");
+    "Call before computing because some "
+    "Python libraries reset the OpenMP thread count to one");
 
   m.def("set_distances",
       [](const cosmolike_interface::CosmologyArray& z,
@@ -487,12 +487,13 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
        py::arg("G").none(false),
        py::arg("z_1D").none(false),
        py::arg("chi").none(false),
-       py::arg("omegab") = 0.0,
-       py::arg("z_G") = cosmolike_interface::CosmologyArray(0),
+       (py::arg("omegab") = 0.0).none(false),
+       (py::arg("z_G") = cosmolike_interface::CosmologyArray(0)).none(false),
        // Omega_nu h^2 of the massive neutrinos (CAMB's omnuh2)
-       py::arg("omegan2") = 0.0,
+       (py::arg("omegan2") = 0.0).none(false),
        // ln P_cb [(Mpc/h)^3], flattened as lnP_linear; empty = none
-       py::arg("lnP_linear_cb") = cosmolike_interface::CosmologyArray(0),
+       (py::arg("lnP_linear_cb") =
+         cosmolike_interface::CosmologyArray(0)).none(false),
        py::return_value_policy::move
     );
 
@@ -508,7 +509,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("set_nuisance_ia",
       &cosmolike_interface::set_nuisance_IA,
-      "Set nuisance Intrinsic Aligment (IA) amplitudes",
+      "Set nuisance Intrinsic Alignment (IA) amplitudes",
       py::arg("A1").none(false),
       py::arg("A2").none(false),
       py::arg("B_TA").none(false),
@@ -542,8 +543,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("set_nuisance_clustering_photoz",
       &cosmolike_interface::set_nuisance_clustering_photoz,
-      "Set nuisance clustering shear photo-z bias amplitudes",
-      py::arg("bias"),
+      "Set nuisance clustering photo-z bias amplitudes",
+      py::arg("bias").none(false),
       py::return_value_policy::move
     );
 
@@ -661,7 +662,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       []()->arma::Mat<double> {
         return cosmolike_interface::IP::get_instance().get_inv_cov_masked();
       },
-      "Get Mask Covariance Matrix",
+      "Get Masked Inverse Covariance Matrix",
       py::return_value_policy::move
     );
 
@@ -705,7 +706,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       ),
       "Compute shear-shear (fourier - limber) data vector at a single"
       " tomographic bin and ell value",
-      py::arg("l").none(false).noconvert(),
+      py::arg("l").none(false),
       py::arg("ni").none(false).noconvert(),
       py::arg("nj").none(false).noconvert()
     );
@@ -724,7 +725,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
         &cosmolike_interface::C_gs_tomo_limber_cpp),
       "Compute shear-position (fourier - limber) data vector at a single"
       " tomographic bin and ell value",
-      py::arg("l").none(false).noconvert(),
+      py::arg("l").none(false),
       py::arg("nl").none(false).noconvert(),
       py::arg("ns").none(false).noconvert()
     );
@@ -940,8 +941,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       ),
       "Halo-model galaxy-matter power spectrum of lens bin ni at one "
       "(k, a); k in (c/H0)^-1, P in (c/H0)^3",
-      py::arg("k").none(false).noconvert(),
-      py::arg("a").none(false).noconvert(),
+      py::arg("k").none(false),
+      py::arg("a").none(false),
       py::arg("ni").none(false).noconvert()
     );
 
@@ -963,8 +964,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       ),
       "Halo-model galaxy-galaxy power spectrum of lens bin ni (nj = ni) "
       "at one (k, a); k in (c/H0)^-1, P in (c/H0)^3",
-      py::arg("k").none(false).noconvert(),
-      py::arg("a").none(false).noconvert(),
+      py::arg("k").none(false),
+      py::arg("a").none(false),
       py::arg("ni").none(false).noconvert(),
       py::arg("nj").none(false).noconvert()
     );
@@ -996,7 +997,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       ),
       "Halo-model IA window of the NLA 2-halo term, f_2h(k) = "
       "exp[-(k/k_2h)^2], at one k; k in (c/H0)^-1",
-      py::arg("k").none(false).noconvert()
+      py::arg("k").none(false)
     );
 
   m.def("ia_window_2h",
@@ -1015,8 +1016,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       "Halo-model IA 1-halo matter-intrinsic spectrum at one (k, a), "
       "signed with a_1h (the C_l cores subtract it); k in (c/H0)^-1, "
       "P in (c/H0)^3",
-      py::arg("k").none(false).noconvert(),
-      py::arg("a").none(false).noconvert()
+      py::arg("k").none(false),
+      py::arg("a").none(false)
     );
 
   m.def("ia_p1h_dI",
@@ -1036,8 +1037,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       ),
       "Halo-model IA 1-halo intrinsic-intrinsic spectrum at one (k, a); "
       "k in (c/H0)^-1, P in (c/H0)^3",
-      py::arg("k").none(false).noconvert(),
-      py::arg("a").none(false).noconvert()
+      py::arg("k").none(false),
+      py::arg("a").none(false)
     );
 
   m.def("ia_p1h_II",
