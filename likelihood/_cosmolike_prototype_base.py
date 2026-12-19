@@ -130,6 +130,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
   order of one evaluation.
   """
 
+  # Keep P_cb available to direct halo and notebook calls by default.
+  # Only a sampler that uses the optical prediction alone may omit it.
+  skip_unused_cb_power: bool
+
   def initialize(self, probe):
     """Read the dataset, build the redshift and k grids, initialize cosmolike.
 
@@ -154,6 +158,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       nothing.
 
     Raises:
+      LoggedError when skip_unused_cb_power is not a boolean.
       LoggedError when pk_z_refinement is not a positive integer.
 
     Side effects:
@@ -167,6 +172,23 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # file name with the dataset's own folder.
     ini = IniFile(os.path.normpath(os.path.join(self.path, self.data_file)))
     self.probe = probe
+
+    # Both providers need the same list of matter fields. Keep this
+    # decision fixed for the lifetime of the model so that evaluation
+    # never asks the provider for an interpolator it did not prepare.
+    if not isinstance(self.skip_unused_cb_power, bool):
+      raise LoggedError(
+          self.log,
+          "skip_unused_cb_power must be a boolean. Got %r. Use true or "
+          "false without quotes in the likelihood settings.",
+          self.skip_unused_cb_power,
+      )
+    self._load_cb_power = (
+        not self.skip_unused_cb_power
+        or 0 != self.include_HOD_GX
+        or 0 != self.include_halo_IA
+    )
+
     self.data_vector_file = ini.relativeFileName('data_file')
     self.cov_file = ini.relativeFileName('cov_file')
     self.mask_file = ini.relativeFileName('mask_file')
@@ -696,12 +718,20 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           Omega_nu h^2 and, with external_baryon_suppression, the baryon
           suppression.
 
+    By default CAMB and the emulators also prepare the cold matter and
+    baryon spectrum P_cb. Setting skip_unused_cb_power to true omits it
+    unless halo occupation or halo alignments require it.
+
     Returns:
       dict mapping each requirement name to its options (None for none).
       Pk_interpolator asks for the linear and nonlinear P(k) at the
       redshifts z_interp_2D_camb up to k_max = kmax_boltzmann*accuracyboost
       in 1/Mpc; comoving distances are in Mpc.
     """
+    power_pairs = [("delta_tot", "delta_tot")]
+    if self._load_cb_power:
+      power_pairs.append(("delta_nonu", "delta_nonu"))
+
     if 1 == self.use_emulator:
       if "xi" == self.probe:
         return {
@@ -753,9 +783,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
               "z": self.z_interp_2D_camb,
               "k_max": self.kmax_boltzmann * self.accuracyboost,
               "nonlinear": (True,False),
-          # linear P_cb from emulmps (yaml: cold_power: eisenstein_hu)
-              "vars_pairs": [("delta_tot", "delta_tot"),
-                         ("delta_nonu", "delta_nonu")],
+              "vars_pairs": power_pairs,
           },
           "comoving_radial_distance": {
           "z": self.z_interp_1D 
@@ -788,7 +816,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
               "z": self.z_interp_2D_camb,
               "k_max": self.kmax_boltzmann * self.accuracyboost,
               "nonlinear": (True,False),
-              "vars_pairs": ([("delta_tot", "delta_tot")]),
+              "vars_pairs": power_pairs,
           },
           "comoving_radial_distance": {
           "z": self.z_interp_1D
@@ -822,17 +850,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         _requirements_["mnu"] = None
         _requirements_["w"] = None
         _requirements_["wa"] = None
-      # Omega_nu h^2 of the massive neutrinos (CAMB's omnuh2) and, for
-      # the cold dark matter + baryon halo field, the linear P_cb
-      # (get_neutrino_inputs)
+      # The background needs the massive neutrino density even when
+      # the likelihood omits the separate cold matter spectrum.
       _requirements_["omnuh2"] = None
-      # delta_tot = total matter, delta_nonu = cold dark matter + baryons
-      # (no neutrinos). CAMB computes both from one transfer-function
-      # calculation; the likelihood and the direct halo readers use them.
-      _requirements_["Pk_interpolator"]["vars_pairs"] = [
-          ("delta_tot", "delta_tot"),
-          ("delta_nonu", "delta_nonu"),
-      ]
       return _requirements_
 
   # ------------------------------------------------------------------------
@@ -850,8 +870,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
 
     Arrays handed to ci.set_cosmology, with n_z = len(z_interp_2D) and
     n_k = len(log10k_interp_2D):
-      lnP_linear, lnP_linear_cb, lnP_nonlinear [n_k*n_z]: ln P in
-          (Mpc/h)^3, flattened with the z index running fastest;
+      lnP_linear and lnP_nonlinear [n_k*n_z] hold ln P in (Mpc/h)^3
+          with z running fastest. lnP_linear_cb has the same layout
+          or is empty when the cold matter spectrum is omitted.
       log10k_2D [n_k]: log10 of k in h/Mpc;  z_2D [n_z];
       G [len(z_G)]: the growth factor D(z)(1+z) on the 1D grid up to
           z_2D[-1], divided by its value at z_2D[-1];
@@ -1104,13 +1125,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     for lensing and for the separate total-matter variance.
 
     lnPL_cb is ln P_cb on the same (k,z) grid and in the same units as
-    lnPL. Both spectra are provided so that code calling cosmolike's halo
-    functions directly (notebook wrappers, tests) finds P_cb even after a
-    likelihood evaluation that computed no halo terms.
+    lnPL. By default direct calls to halo functions can read this
+    spectrum after any prediction. With skip_unused_cb_power enabled,
+    an optical model without HOD or halo alignments clears that table.
+    The massive-neutrino density still enters the background.
 
-    The two theory paths read P_cb as the provider's
-    ("delta_nonu", "delta_nonu") linear spectrum, like P_lin
-    (get_requirements asks for both):
+    When requested, P_cb comes from the provider's linear power for
+    the pair ("delta_nonu", "delta_nonu").
       CAMB (use_emulator = 0): omegan2 is CAMB's omnuh2 and P_cb CAMB's
         own cold spectrum.
       emulators (use_emulator = 2): omegan2 = mnu (3.046/3)^0.75/94.0708
@@ -1125,7 +1146,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       h    = H0/100
 
     Returns:
-      (omegan2, lnPL_cb): a float and a numpy array of lnPL's shape.
+      The dimensionless density omegan2 and a float64 array with
+      the shape of lnPL, or an empty array when P_cb is omitted.
     """
     if 2 == self.use_emulator:
       mnu = self.provider.get_param("mnu")
@@ -1133,8 +1155,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     else:
       omegan2 = self.provider.get_param("omnuh2")
 
-    # the same k extrapolation, (z, k) grid, flattening and units as
-    # lnPL in set_cosmo_related
+    if not self._load_cb_power:
+      # Empty input also removes a P_cb table left by an earlier model.
+      return (omegan2, np.empty(0, dtype=np.float64))
+
+    # Use the same extrapolation, grid and units as the total spectrum.
     PKL_cb = self.provider.get_Pk_interpolator(
         ("delta_nonu", "delta_nonu"),
         nonlinear=False,

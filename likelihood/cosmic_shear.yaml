@@ -114,6 +114,11 @@ include_HOD_GX: 0
 # include_halo_IA: 0 = the IA_model below, 1 = halo-model IA (Fortuna et al. 2021;
 # NLA only, Limber gs, include_HOD_GX = 0)
 include_halo_IA: 0
+
+# For optical sampling, true skips the cold matter and baryon spectrum
+# P_cb unless halo occupation or halo alignments need it. Leave false
+# for direct halo calls after evaluating this likelihood.
+skip_unused_cb_power: False
 # nonlimber_lowrank_gg: non-Limber galaxy clustering method: 0 = FKEM (default),
 # 1 = low-rank. FKEM treats only the linear P(k) exactly and adds the nonlinear part
 # in Limber, inaccurate up to high ell for thin lens bins. Low-rank keeps the full
