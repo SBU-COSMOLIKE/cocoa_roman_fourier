@@ -888,9 +888,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       nothing; cosmolike's global cosmology state is replaced.
 
     Raises:
-      NameError, in place of the intended LoggedError, when
-      non_linear_emul is neither 1 nor 2 (the error call names
-      non_linear_emul instead of self.non_linear_emul).
+      LoggedError when non_linear_emul is neither 1 nor 2.
     """
     h = self.provider.get_param("H0")/100.0
     # h = H0/(100 km/s/Mpc). P in Mpc^3 times h^3 is P in (Mpc/h)^3, hence
@@ -1314,7 +1312,14 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       -chi2/2, with chi2 = (d - m)^T C^-1 (d - m) over the kept entries,
       computed by cosmolike from the data and covariance read in initialize.
     """
-    return -0.5 * ci.compute_chi2(datavector)
+    # CARMA borrows the array during scoring. Keep its storage alive
+    # and supply an owned, aligned vector even for strided or read-only input.
+    theory = np.require(
+        datavector,
+        dtype=np.float64,
+        requirements=["C", "A", "W", "O"],
+    )
+    return -0.5 * ci.compute_chi2(datavector=theory)
 
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
