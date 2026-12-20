@@ -337,7 +337,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         int(self.l_max),
         int(self.l_max_shear),
     )
-    ci.init_ggl_exclude(np.array(self.ggl_exclude).flatten())
+    ci.init_ggl_exclude(np.array(self.ggl_exclude, dtype=np.intc).flatten())
 
     if self.debug:
       ci.set_log_level_debug()
@@ -777,8 +777,6 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           "omegam": None,
           "omegab": None,
           "mnu": None,
-          "w": None,
-          "wa": None,
           "Pk_interpolator": {
               "z": self.z_interp_2D_camb,
               "k_max": self.kmax_boltzmann * self.accuracyboost,
@@ -796,6 +794,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         _requirements_["bias_PS"] = None
       # EuclidEmulator2 takes omegab, mnu, w and wa as inputs.
       if 1 == self.non_linear_emul:
+        _requirements_["ns"] = None
         _requirements_["omegab"] = None
         _requirements_["mnu"] = None
         _requirements_["w"] = None
@@ -846,6 +845,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         _requirements_["bias_PS"] = None
       # EuclidEmulator2 takes omegab, mnu, w and wa as inputs.
       if 1 == self.non_linear_emul:
+        _requirements_["ns"] = None
         _requirements_["omegab"] = None
         _requirements_["mnu"] = None
         _requirements_["w"] = None
