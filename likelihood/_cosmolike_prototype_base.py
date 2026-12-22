@@ -120,6 +120,9 @@ def with_omp_threads(fn):
 # roman_M1, roman_DZ_S1, roman_A1_1, roman_B1_1, ... (bins count from 1).
 survey = "roman"
 
+ACTIVE_LIKELIHOOD_ID = None
+
+
 class _cosmolike_prototype_base(DataSetLikelihood):
   """Cobaya likelihood shared by the three roman_fourier probe choices.
 
@@ -329,6 +332,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # [l0, s0, l1, s1, ...], fix the data-vector layout, so they come before
     # the data, mask and covariance. The bindings refuse a Python float
     # where C expects an integer, hence the int(...) casts.
+    global ACTIVE_LIKELIHOOD_ID
+    ACTIVE_LIKELIHOOD_ID = id(self)
     ci.initial_setup()
     ci.init_probes(possible_probes=self.probe)
     ci.init_binning(
@@ -1312,6 +1317,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       -chi2/2, with chi2 = (d - m)^T C^-1 (d - m) over the kept entries,
       computed by cosmolike from the data and covariance read in initialize.
     """
+    if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
+      raise LoggedError(
+          self.log,
+          "CosmoLike state belongs to another likelihood instance",
+      )
     # CARMA borrows the array during scoring. Keep its storage alive
     # and supply an owned, aligned vector even for strided or read-only input.
     theory = np.require(
@@ -1357,6 +1367,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       Replaces cosmolike's cosmology and nuisance state; may write files
       (see internal_get_datavector).
     """
+    if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
+      raise LoggedError(
+          self.log,
+          "CosmoLike state belongs to another likelihood instance",
+      )
     if 1 == self.use_emulator:
       # The emulator data-vector path was never ported to this project:
       # returning a placeholder here would feed a zero data vector to the
