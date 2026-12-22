@@ -149,7 +149,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       2 = hybrid: emulators replace CAMB for the background and P(k), and
           cosmolike computes everything else;
       1 = data-vector emulator; its evaluation is not implemented in this
-          file (get_datavector returns 0.0).
+          file (get_datavector raises LoggedError).
 
     Arguments:
       probe = cosmolike's probe name: "xi" (cosmic shear), "2x2pt" or "3x2pt".
