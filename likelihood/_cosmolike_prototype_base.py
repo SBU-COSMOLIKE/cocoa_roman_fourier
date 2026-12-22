@@ -120,6 +120,9 @@ def with_omp_threads(fn):
 # roman_M1, roman_DZ_S1, roman_A1_1, roman_B1_1, ... (bins count from 1).
 survey = "roman"
 
+# id() of the likelihood object whose initialize ran ci.initial_setup last.
+# The compiled module holds one set of native state, so only that object
+# may compute or score a data vector; an older instance is refused.
 ACTIVE_LIKELIHOOD_ID = None
 
 
@@ -199,6 +202,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # Tomographic bins (8 and 8 here) and n_cl multipole bands, log-spaced
     # between l_min and l_max. Cosmolike computes the shear entries only for
     # band centers below l_max_shear (4000 here: every shear band is kept).
+    # A source-only dataset may omit lens_ntomo and
+    # nz_lens_file: the bin count then reads 0, no lens file is opened, and
+    # the mask, data vector and covariance hold zero-length gs and gg
+    # blocks.
     self.lens_ntomo = ini.int("lens_ntomo", 0)
     self.lens_file = (ini.relativeFileName('nz_lens_file')
                       if self.lens_ntomo > 0 else "")
@@ -333,6 +340,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # [l0, s0, l1, s1, ...], fix the data-vector layout, so they come before
     # the data, mask and covariance. The bindings refuse a Python float
     # where C expects an integer, hence the int(...) casts.
+    # This object takes the native state before initial_setup runs: if the
+    # setup fails halfway, an older instance is already refused.
     global ACTIVE_LIKELIHOOD_ID
     ACTIVE_LIKELIHOOD_ID = id(self)
     ci.initial_setup()
@@ -591,6 +600,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
             source_multihisto_file = self.source_file,
             source_ntomo = int(self.source_ntomo),
         )
+        # With lens_ntomo = 0, self.lens_nz is an empty (0, 0) array and
+        # no lens sample is declared.
         if self.lens_ntomo > 0:
           ci.init_lens_sample_size(int(self.lens_ntomo))
         ci.init_source_sample_size(int(self.source_ntomo))
@@ -1318,7 +1329,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Returns:
       -chi2/2, with chi2 = (d - m)^T C^-1 (d - m) over the kept entries,
       computed by cosmolike from the data and covariance read in initialize.
+
+    Raises:
+      LoggedError when another likelihood instance ran initialize after
+      this one (the compiled module holds one set of native state).
     """
+    # A shared test may call this through the class with self = None; the
+    # ownership check applies only to a real instance.
     if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
       raise LoggedError(
           self.log,
@@ -1364,11 +1381,15 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Raises:
       LoggedError under use_emulator = 1: the emulator data-vector path is
       not implemented in this project.
+      LoggedError when another likelihood instance ran initialize after
+      this one (the compiled module holds one set of native state).
 
     Side effects:
       Replaces cosmolike's cosmology and nuisance state; may write files
       (see internal_get_datavector).
     """
+    # A shared test may call this through the class with self = None; the
+    # ownership check applies only to a real instance.
     if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
       raise LoggedError(
           self.log,

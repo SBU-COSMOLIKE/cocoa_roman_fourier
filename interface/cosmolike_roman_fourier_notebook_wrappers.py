@@ -785,7 +785,8 @@ def C_ss_tomo_limber(
 
     Returns:
       (EE, BB): two 3D arrays (n_ell, n_source, n_source), the E- and
-      B-mode spectra of every source-bin pair; B modes vanish for NLA.
+      B-mode spectra; only the pairs (i, j) with i <= j are filled. B
+      modes vanish for NLA.
     """
     ell = _resolve_ell(ell)
     (
@@ -962,9 +963,12 @@ def C_gg_tomo(
 
     Clustering state only. limber = 1 evaluates the Limber
     approximation at every multipole (ci.C_gg_tomo_limber); anything
-    else evaluates ci.C_gg_tomo, the computation of the data vector
-    (non-Limber below the configured multipole cap when adopt_limber_gg
-    is zero), so the two can be compared on the same state.
+    else evaluates ci.C_gg_tomo, which is non-Limber below the cap of the
+    engine in use (lmax_nonlimber for FKEM, nonlimber_lowrank_lmax for
+    the low-rank engine) and does not read adopt_limber_gg. With
+    adopt_limber_gg = 0 it equals the gg block of the data vector at the
+    band centers, before the mask. The two can be compared on the same
+    state.
 
     Arguments:
       ell = 1D array of multipoles, or None for the band centers;

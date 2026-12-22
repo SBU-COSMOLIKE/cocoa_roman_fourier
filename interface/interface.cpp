@@ -99,7 +99,11 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
         spdlog::debug("{}: {}", "init_accuracy_boost",
                   cosmolike_interface::errends);
       },
-      "Init accuracy and sampling Boost (may slow down Cosmolike a lot)",
+      "accuracy_boost scales the tables; integration_accuracy selects the "
+      "quadrature level; integration_accuracy_<probe> multiplies the nodes "
+      "of one probe. internal_accuracyboost replaces, for this call only, "
+      "the stored C FAST-PT ratio of convolution grid to output grid. "
+      "Larger values are slower",
       (py::arg("accuracy_boost") = 1.0).none(false),
       (py::arg("integration_accuracy") = 0).none(false),
       (py::arg("integration_accuracy_ss") = 1.0).none(false),
@@ -130,8 +134,10 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("init_ntable_nm_internal",
       &cosmolike_interface::init_ntable_nm_internal,
-      "Coarse exact nodes of the sigma^2(M) halo-model table, "
-      "cubic-spline upsampled to N_M in ln sigma^2; 0 = exact",
+      "Changes no result: the value is stored, but no table reads it. "
+      "sigma^2(M) comes from FFTLog at every mass node, so a "
+      "convergence test on this setting shows nothing. A call only "
+      "forces a rebuild of the tables",
       (py::arg("nm_internal") = 192).none(false)
     );
 
@@ -219,8 +225,9 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("init_adopt_limber_gs",
       &cosmolike_interface::init_adopt_limber_gs,
-      "Galaxy-galaxy lensing: 0 = non-Limber below Ntable.LMAX_NOLIMBER "
-      "(default), 1 = Limber at every multipole",
+      "Galaxy-galaxy lensing: 0 = non-Limber below Ntable.LMAX_NOLIMBER, "
+      "1 = Limber at every multipole. initial_setup sets 1; a call without "
+      "an argument sets 0",
       (py::arg("adopt_limber_gs") = 0).none(false)
     );
 
@@ -259,14 +266,16 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
   m.def("init_include_HOD_GX",
       &cosmolike_interface::init_include_HOD_GX,
       "Galaxy probes: 0 = perturbative galaxy bias (default), 1 = "
-      "halo-model (HOD) galaxy power from halo.c (needs adopt_limber_gg = 1)",
+      "halo-model (HOD) galaxy power from halo.c (needs "
+      "adopt_limber_gg = 1, adopt_limber_gs = 1 and set_nuisance_hod)",
       (py::arg("include_HOD_GX") = 0).none(false)
     );
 
   m.def("init_include_halo_IA",
       &cosmolike_interface::init_include_halo_IA,
       "Cosmic shear and ggl: 0 = the init_IA model (default), 1 = "
-      "halo-model IA (Fortuna et al. 2021; NLA, Limber gs, no HOD)",
+      "halo-model IA (Fortuna et al. 2021; NLA, Limber gs, no HOD; "
+      "needs set_nuisance_ia_halo)",
       (py::arg("include_halo_IA") = 0).none(false)
     );
 
@@ -367,7 +376,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("read_redshift_distributions",
     &cosmolike_interface::read_redshift_distributions_from_files,
-    "Read n(z) lens and source from files (same way as old cosmolike)",
+    "Read the lens and source n(z) files. Returns (lens, source); with "
+    "lens_ntomo = 0 no lens file is read and lens is empty",
     py::arg("lens_multihisto_file").none(false),
     py::arg("lens_ntomo").none(false).noconvert(),
     py::arg("source_multihisto_file").none(false),
@@ -377,7 +387,9 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
   
   m.def("set_IA_PS",
       &cosmolike_interface::set_IA_PS,
-      "Set FPTIA if FASTPT is called",
+      "Install the Python FAST-PT table of IA (IA_code = 1): PS = 12 rows "
+      "of N values; kmin, kmax and cutoff in h/Mpc, with kmax one grid "
+      "step above the last k",
       py::arg("PS").none(false),
       py::arg("kmin").none(false),
       py::arg("kmax").none(false),
@@ -387,7 +399,9 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("set_bias_PS",
       &cosmolike_interface::set_bias_PS,
-      "Set FPTbias if FASTPT is called",
+      "Install the Python FAST-PT table of galaxy bias (IA_code = 1): PS = "
+      "8 rows of N values; kmin, kmax and cutoff in h/Mpc, with kmax one "
+      "grid step above the last k; sigma4 in (Mpc/h)^3",
       py::arg("PS").none(false),
       py::arg("kmin").none(false),
       py::arg("kmax").none(false),
@@ -485,9 +499,10 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
         set_distances(z_distance, distance);
         spdlog::debug("\x1b[90m{}\x1b[0m: Ends", "set_cosmology");
       },
-      "Set Cosmological Parameters, Distance, Matter Power Spectrum, Growth "
-      "Factor, and the massive-neutrino density and linear P_cb of the halo "
-      "model",
+      "Set the cosmology. H0 in km/s/Mpc; log10k_2D = log10 of k in h/Mpc; "
+      "lnP = ln of P in (Mpc/h)^3, with z as the fastest index; "
+      "G = D(z) (1 + z); chi in Mpc/h; omegan2 = Omega_nu h^2; "
+      "lnP_linear_cb = the linear power of cold dark matter + baryons",
        py::arg("omegam").none(false),
        py::arg("H0").none(false),
        py::arg("log10k_2D").none(false),
@@ -529,7 +544,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("set_nuisance_bias",
       &cosmolike_interface::set_nuisance_bias_fastpt,
-      "Set nuisance Bias Parameters",
+      "Set the galaxy bias per lens bin: B1, B2, B_MAG and B3nl are "
+      "dimensionless, BK is in (c/H0)^2",
       py::arg("B1").none(false),
       py::arg("B2").none(false),
       py::arg("B_MAG").none(false),
@@ -563,7 +579,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       [](arma::Col<double> PM) {
         cosmolike_interface::PointMass::get_instance().set_pm_vector(PM);
       },
-      "Set the point mass amplitudes",
+      "Set the point mass per lens bin, in units of 10^13 Msun/h",
       py::arg("PMV").none(false)
     );
 
@@ -572,7 +588,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
         spdlog::set_level(spdlog::level::debug);
         log_set_level(LOG_DEBUG);
       },
-      "Set the SPDLOG level to debug"
+      "Set the C and C++ log levels to debug"
     );
 
   m.def("set_log_level_info", 
@@ -580,7 +596,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
         spdlog::set_level(spdlog::level::info);
         log_set_level(LOG_INFO);
       },
-      "Set the SPDLOG level to info"
+      "Set the C and C++ log levels to info"
     );
 
   m.def("set_lens_sample",
@@ -695,8 +711,9 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
           return compute_3x2pt(Space::fourier);
         });
       },
-      "Compute baryonic principal components given a list of scenarios" 
-      "that contaminate the matter power spectrum",
+      "Compute baryonic principal components given a list of scenarios "
+      "that contaminate the matter power spectrum. Rows that the loaded "
+      "mask drops hold 0",
       py::arg("scenarios").none(false),
       py::arg("allsims").none(false),
       py::return_value_policy::move
@@ -737,7 +754,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       py::overload_cast<arma::Col<double>>(
         &cosmolike_interface::C_ss_tomo_limber_cpp),
       "Compute shear-shear (fourier - limber) data vector at all tomographic"
-      " bins and many ell (vectorized)",
+      " bins and many ell (vectorized). Returns (EE, BB); only the pairs "
+      "ni <= nj are filled, the others are 0",
       py::arg("l").none(false),
       py::return_value_policy::move
     );
@@ -862,8 +880,9 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
       "linear growth factor with D(0) = 1), C_l is split into IR and UV "
       "parts by a step on the 3D power spectrum, in every gg engine "
       "(Limber and non-Limber); a band is kept while "
-      "|C_UV|/(|C_UV| + |C_IR|) < alpha. Returns a dict of lmax, mask, "
-      "uv_fraction, full and ir arrays.",
+      "|C_UV|/(|C_UV| + |C_IR|) < alpha. Returns a dict of kmax, alpha, "
+      "ell, nautos (the number of auto spectra), lmax, mask, uv_fraction, "
+      "full and ir.",
       py::arg("kmax").none(false),
       py::arg("alpha") = 0.05,
       py::return_value_policy::move
@@ -944,7 +963,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
   m.def("hb1nu",
       &hb1nu,
       "Tinker et al. 2010 halo bias b(nu) at peak height "
-      "nu = delta_c/sigma(M, a)",
+      "nu = delta_c/sigma(M, a); needs nu > 0",
       py::arg("nu").none(false),
       py::arg("a").none(false)
     );
@@ -952,7 +971,7 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
   m.def("fnu",
       &fnu,
       "Tinker et al. 2010 multiplicity function f(nu) of the halo mass "
-      "function at peak height nu (0 < a < 1)",
+      "function at peak height nu (0 < a < 1); needs nu > 0",
       py::arg("nu").none(false),
       py::arg("a").none(false)
     );
@@ -982,8 +1001,8 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("u_nfw_c",
       &u_nfw_c,
-      "Fourier transform of the NFW profile, normalized to 1 at k = 0; "
-      "k in (c/H0)^-1, m in M_sun/h",
+      "Fourier transform of the NFW profile; tends to 1 as k -> 0; "
+      "needs k > 0 and c > 0; k in (c/H0)^-1, m in M_sun/h",
       py::arg("c").none(false),
       py::arg("k").none(false),
       py::arg("m").none(false),
@@ -1146,7 +1165,9 @@ PYBIND11_MODULE(cosmolike_roman_fourier_interface, m)
 
   m.def("set_HOD",
       &cosmolike_interface::set_HOD_cpp,
-      "Load halo.c's built-in Coupon et al. 2012 HOD for lens bin ni",
+      "Load halo.c's built-in Coupon et al. 2012 HOD for lens bin ni (0-4). "
+      "This also sets the concentration factor of the bin to 1 and replaces "
+      "its linear bias b1 with the mean bias of the HOD",
       py::arg("ni").none(false).noconvert()
     );
 

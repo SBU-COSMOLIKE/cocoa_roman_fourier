@@ -1003,10 +1003,11 @@ The fractional change divides by the default band power. Near a zero
 crossing of the band power, a large ratio can come from a small absolute
 difference.
 
-![Roman Fourier shear band-power change when redshifts are assigned at the cell midpoint](photoz_zmid_dcl.png)
+![Roman Fourier shear band-power change when redshifts are read as sample points, half a cell lower than the default](photoz_zmid_dcl.png)
 
 **Figure 8.** Fractional change of the shear band powers when the n(z)
-redshifts are assigned at the cell midpoint.
+redshifts are read as sample points (`Z_MID`), half a cell lower than
+the default.
 
 ![Roman Fourier shear band-power changes for alternative redshift interpolation schemes](photoz_interp_dcl.png)
 

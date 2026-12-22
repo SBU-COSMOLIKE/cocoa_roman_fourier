@@ -43,9 +43,9 @@ their presence here does not change the numerical conclusions in the guide.
 <img src="figures/accuracy_nmodels75_example2_seed137.png" width="700" alt="Combined numerical accuracy at 50 broad and 25 joint Fisher-focused cosmologies">
 
 
-### Figure 8. Roman Fourier shear band-power change when redshifts are assigned at the cell midpoint
+### Figure 8. Roman Fourier shear band-power change when redshifts are read as sample points (`Z_MID`), half a cell lower than the default
 
-<img src="photoz_zmid_dcl.png" width="700" alt="Roman Fourier shear band-power change when redshifts are assigned at the cell midpoint">
+<img src="photoz_zmid_dcl.png" width="700" alt="Roman Fourier shear band-power change when redshifts are read as sample points, half a cell lower than the default">
 
 
 ### Figure 9. Roman Fourier shear band-power changes for alternative redshift interpolation schemes
