@@ -95,7 +95,7 @@ import cosmolike_roman_fourier_interface as ci
 #
 # Assertions:
 #   1. delta chi2 is above a dead-flag floor: the flag reaches the C code
-#      and the clustering cache notices the change (a stale cache gives
+#      and the clustering cache notices the change (an out-of-date cache gives
 #      zero);
 #   2. only clustering entries change: cosmic shear, galaxy-galaxy
 #      lensing, and every other block are bitwise equal between the two
@@ -106,7 +106,7 @@ import cosmolike_roman_fourier_interface as ci
 #      (DCHI2_MEASURED below) to 5%: a change in the non-Limber code, the
 #      kernels, or the covariance shows up here;
 #   5. the default evaluation reproduces the frozen reference chi2
-#      (checked last, so a stale snapshot cannot hide checks 1-4).
+#      (checked last, so an out-of-date snapshot cannot hide checks 1-4).
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
@@ -170,7 +170,7 @@ TestNonLimberGG = u.nonlimber_suite(
 #
 # Assertions:
 #   1. delta chi2 is above a dead-flag floor: the flag reaches the C code
-#      and the ggl cache notices the change (a stale cache gives zero);
+#      and the ggl cache notices the change (an out-of-date cache gives zero);
 #   2. only ggl entries change: cosmic shear, clustering, and every other
 #      block are bitwise equal between the two evaluations;
 #   3. switching back to the default reproduces the first data vector
@@ -179,7 +179,7 @@ TestNonLimberGG = u.nonlimber_suite(
 #      (DCHI2_MEASURED below) to 5%: a change in the non-Limber code, the
 #      kernels, or the covariance shows up here;
 #   5. the default (non-Limber) evaluation reproduces the frozen
-#      reference chi2 (checked last, so a stale snapshot cannot hide
+#      reference chi2 (checked last, so an out-of-date snapshot cannot hide
 #      checks 1-4).
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
@@ -239,7 +239,7 @@ TestNonLimberGGL = u.nonlimber_suite(
 #      (DCHI2_MEASURED below) to 10%: a change in either non-Limber
 #      engine, the kernels, or the covariance shows up here;
 #   5. the FKEM default reproduces the frozen reference chi2 (checked
-#      last, so a stale snapshot cannot hide checks 1-4).
+#      last, so an out-of-date snapshot cannot hide checks 1-4).
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
