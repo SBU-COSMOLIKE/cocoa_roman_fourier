@@ -82,7 +82,7 @@ From `Cocoa/Readme` instructions:
 >
 >     jupyter notebook --no-browser --port=8888
 >
-> The project roman_fourier contains jupyter notebook examples located at `projects/roman_fourier` (covariance) and `projects/roman_fourier/notebooks` (data vector).
+> The project roman_fourier contains jupyter notebook examples located at `projects/roman_fourier` (forecast and covariance) and `projects/roman_fourier/notebooks` (data vector).
 
 ### Running the examples <a name="running_examples"></a>
 
@@ -654,6 +654,7 @@ jupyter notebook --no-browser --port=8888
 
 | Notebook | Contents |
 |---|---|
+| [EXAMPLE_EVALUATE1.ipynb](EXAMPLE_EVALUATE1.ipynb) | Band powers $`C_\ell^{EE}`$, $`C_\ell^{gs}`$ and $`C_\ell^{gg}`$ with the likelihood settings of `EXAMPLE_EVALUATE1.yaml`: parameter and nuisance responses, baryonic feedback, numerical accuracy, the cosmic-shear $`\chi^2`$, Fisher forecasts and the UV-fraction scale cut. Its figures set `text.usetex = True`, which needs a LaTeX installation. |
 | [notebooks/RomanFourierDataVector.ipynb](notebooks/RomanFourierDataVector.ipynb) | 3x2pt band powers. A first part compares two $`w_0w_a`$CDM model vectors with ΛCDM against the diagonal errors of `data/roman_example.cov`. A second part computes the band powers at the fiducial point of `EXAMPLE_EVALUATE2.yaml` through the compiled interface, then applies six `bfmt` feedback methods and tabulates $`\chi^2`$, $`\Delta\chi^2`$ and the $`\chi^2`$ of each shift over the 1,359 entries the mask keeps. |
 | [EXAMPLE_EVALUATE_COVARIANCE.ipynb](EXAMPLE_EVALUATE_COVARIANCE.ipynb) | G, SSC, cNG, total, separate 1h–4h matter trispectra and matrix diagnostics. |
 
@@ -666,13 +667,16 @@ jupyter notebook --no-browser --port=8888
 > **Run → Run Selected Cell and All Below**. Its `bfmt` section needs the
 > packages of the [baryonic feedback section](#roman_fourier_baryonic_feedback).
 
-The computed part of the data-vector notebook mirrors the settings of
-`EXAMPLE_EVALUATE2.yaml`; the covariance notebook calls the survey
-adapter `covariance/roman_fourier_covariance.py`. Read the notebooks in
-this order:
+`EXAMPLE_EVALUATE1.ipynb` follows the likelihood block of
+`EXAMPLE_EVALUATE1.yaml`. The computed part of `RomanFourierDataVector.ipynb`
+mirrors the settings of `EXAMPLE_EVALUATE2.yaml`; the covariance notebook
+calls the survey adapter `covariance/roman_fourier_covariance.py`. Read the
+notebooks in this order:
 
 ```mermaid
 flowchart TD
+  F["EXAMPLE_EVALUATE1: band powers, Fisher and scale cut"] --> A
+  X["EXAMPLE_EVALUATE1.yaml"] --> F
   A["RomanFourierDataVector: computed band powers"] --> B["bfmt feedback: chi2 table and figures"]
   A --> C["EXAMPLE_EVALUATE_COVARIANCE: G, SSC, cNG"]
   Y["EXAMPLE_EVALUATE2.yaml"] --> A
