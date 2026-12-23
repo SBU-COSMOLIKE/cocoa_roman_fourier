@@ -151,6 +151,13 @@ Replace `EXAMPLE_EVALUATE1.yaml` (cosmic shear) with `EXAMPLE_EVALUATE2.yaml`
 the other fixed evaluations. `mcmc/EXAMPLE_MCMC3.yaml` is the $w_0 w_a$CDM
 MCMC; there is no `EXAMPLE_MCMC1.yaml`.
 
+The $w_0 w_a$CDM files `EXAMPLE_EVALUATE3.yaml`, `mcmc/EXAMPLE_MCMC3.yaml`
+and `post/EXAMPLE_POST3.yaml`, and the test copies of the first two in
+`tests/baseline_yamls/`, also set two CAMB tolerances: `halofit_tol: 1.0e-7`
+and `HMCode_sigma_tol: 1.0e-6`. Both settings exist only in CAMB built
+with the halofit tolerance patch, so these files need that CAMB
+([tests/README.md](tests/README.md#camb_patch)).
+
 
 # Baryonic feedback on EXAMPLE_EVALUATE1 <a name="roman_fourier_baryonic_feedback"></a>
 
@@ -605,6 +612,19 @@ values, checks for race conditions from OpenMP threading, and measures the
 numerical error of the default accuracy settings.
 [tests/README.md](tests/README.md) describes the checks, how to run them,
 and the stored input snapshots.
+
+> [!WARNING]
+> Example 3 (`EXAMPLE_EVALUATE3.yaml`, `mcmc/EXAMPLE_MCMC3.yaml` and
+> `post/EXAMPLE_POST3.yaml`) and its test copies in `tests/baseline_yamls/`
+> need CAMB built with `PATCH_CAMB_HALOFIT_TOLERANCE=1`. This key applies
+> the two-file patch (`fortran/halofit.f90` and `camb/nonlinear.py`) that
+> adds the fields `halofit_tol` and `HMCode_sigma_tol` to
+> `camb.nonlinear.Halofit`. `PATCH_CAMB_HALOFIT_TOLERANCE` is set by default
+> in `set_installation_options.sh`, so a fresh installation has the patched
+> CAMB. Stage 0 of the end-to-end test run checks both fields and stops the
+> run without them; `check_end_to_end.sh` reports the same check as failed.
+> [tests/README.md](tests/README.md#camb_patch) shows how to check the
+> installation and reinstall CAMB with the patch.
 
 # Exploring notebooks <a name="notebooks"></a>
 

@@ -331,10 +331,13 @@ def _ordinary_nonlimber_inputs(
 
 
 # The bounds noise_bound, handoff_margin and svd_margin come from this
-# project's measurement (the comment block above). The w0 column exceeds
-# noise_bound = 0.005 at cap 150, so the hand-off test reports a failure;
-# the section on the non-Limber early-exit tolerance checks of
-# tests/data_vector/README.md gives the measured values.
+# project's measurement (the comment block above). The CPL example sets the
+# CAMB tolerances halofit_tol = 1e-7 and HMCode_sigma_tol = 1e-6, which need
+# CAMB built with the halofit tolerance patch (tests/README.md). With them,
+# the w0, wa and roman_B1_8 columns stay below noise_bound = 0.005 at caps
+# 150 and 200, and the hand-off and SVD tests pass. The section on the
+# non-Limber early-exit tolerance checks of tests/data_vector/README.md gives
+# the measured values.
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",

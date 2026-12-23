@@ -23,7 +23,9 @@ post:
         extra_args:
           # halofit_version: the recipe of CAMB's nonlinear Halofit class (mead2020 = HMCode-2020)
           halofit_version: mead2020
+          # halofit_tol: tolerance of the search for the radius where sigma(R) = 1 (patched CAMB only)
           halofit_tol: 1.0e-7
+          # HMCode_sigma_tol: relative error of the HMCode integral for sigma(R) (patched CAMB only)
           HMCode_sigma_tol: 1.0e-6
           # AccuracyBoost: CAMB's global accuracy boost
           AccuracyBoost: 1.05

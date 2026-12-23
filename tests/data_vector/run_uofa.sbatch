@@ -53,6 +53,12 @@
 #
 #   source projects/roman_fourier/tests/data_vector/check_end_to_end.sh
 #
+# Its check of the baseline yamls fails when the CAMB of this Cocoa lacks
+# the halofit tolerance patch, which the w0waCDM 3x2pt yamls of
+# tests/baseline_yamls/ need; stage 0 of the job would then stop the run.
+# tests/README.md, section "Installing CAMB with the halofit tolerance
+# patch", shows how to reinstall CAMB.
+#
 # The job writes only into its run folder,
 # projects/roman_fourier/chains/data_vector_tests/<job id>/. Site-specific module
 # loads go here, never into run_end_to_end.sh.

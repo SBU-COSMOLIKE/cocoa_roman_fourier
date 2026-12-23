@@ -1483,18 +1483,32 @@ MCMC setting.
 python -m pytest -s -v projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance
 ```
 
-The FKEM test at forced caps fails for the physical $`w_0`$ column. Its
-five-point fourth-difference statistic (the fourth difference of the
-five predictions of a finite-difference derivative) is 0.0079 at cap
-150, above the 0.005 bound, and 0.0081 at cap 200. For $`w_a`$ it is
-0.0033 at each cap. The 10% comparison between caps passes, and so does
-rank-5 SVD against FKEM at matched caps. This statistic contains smooth
-fourth-order curvature as well as numerical noise. The
+The FKEM test at forced caps and the SVD test pass for the three
+columns $`w_0`$, $`w_a`$ and `roman_B1_8`. The statistic is the
+five-point fourth difference: the fourth difference of the five
+predictions of a finite-difference derivative, with step $`h = 0.025`$,
+in units of $`\sqrt{\chi^2}`$. The measured values are:
+
+- FKEM, cap 150: $`w_0`$ 0.003287, $`w_a`$ 0.0006302, `roman_B1_8` 3.288e-13.
+- FKEM, cap 200: $`w_0`$ 0.003545, $`w_a`$ 0.000635, `roman_B1_8` 3.301e-13.
+- rank-5 SVD, cap 150: $`w_0`$ 0.003283, $`w_a`$ 0.0006305, `roman_B1_8` 3.284e-13.
+- rank-5 SVD, cap 200: $`w_0`$ 0.003538, $`w_a`$ 0.0006337, `roman_B1_8` 3.316e-13.
+
+The bound stays `noise_bound = 0.005`, and every value lies below it.
+The 10% comparison between caps passes, and so does rank-5 SVD against
+FKEM at matched caps. This statistic contains smooth fourth-order
+curvature as well as numerical noise. The
 [FoM screen](#fom_ladder_results) uses cap 225 and measures a different
 quantity.
 [Stencil coordinates, settings and measurements](figures/derivative_handoff.json).
 
-The bound stays 0.005, so the test keeps reporting this $`w_0`$ failure.
+The CPL example sets the CAMB tolerances `halofit_tol: 1.0e-7` and
+`HMCode_sigma_tol: 1.0e-6`, so the test needs CAMB built with the
+[halofit tolerance patch](../README.md#camb_patch).
+
+Separately, the hand-off test prints the distance between the fiducial
+vectors at FKEM caps 150 and 200: $`\Delta\chi^2 = 0.057401`$.
+
 The test reads the CPL example `EXAMPLE_EVALUATE3.yaml` from
 `tests/baseline_yamls/`; in a run of `run_end_to_end.sh` it reads the
 run's working copy instead.
@@ -1713,6 +1727,12 @@ for the steps that scale (90 cores total). The Fourier cap scan uses its own
 6-rank, 15-thread layout.
 Its `#SBATCH` lines pin the example UofA partition, qos and account; pass
 other values as `sbatch` options when the cluster needs them.
+
+The run needs the CAMB of the cluster's Cocoa built with the halofit
+tolerance patch. Stage 0 checks it and stops the run without it; the
+section [Installing CAMB with the halofit tolerance patch](../README.md#camb_patch)
+of the tests guide shows how to check it on the login node before
+submitting, and how to reinstall CAMB.
 
 To use a 6-rank, 15-thread fallback on one node, override all four Slurm
 flags together. From `Cocoa/`:
