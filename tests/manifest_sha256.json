@@ -22,20 +22,24 @@
     "frozen/data/baryon_spk_power_law.modelvector": "b844ad62458a4df53dfd86e8fadc12f3cf45e610fa587e5dc3c088b16eb635bd",
     "frozen/data/baryons_logPkR.h5": "1ab5cc0604925089787dd775740b368db2a83a0d10c88af54f3b3f4bfa33570d",
     "frozen/data/calculate_mask.py": "9439e3999ca76cae5aae05b4107dfce43b7e3f23ba5477c24c86a58ee66b4138",
+    "frozen/data/higher_order_example2.modelvector": "7bf61b26f11c249ff6497c4c765090266d6b3e428f235a403df2799f442b8523",
     "frozen/data/ones.mask": "689ae087f61bf9778a03268ee59ed303ca9870153c27a9f4c62852940c598969",
     "frozen/data/roman_example.cov": "1e2e2b0f0f2927729bdecdd22e12d41d2494f8e11616e17e46ca69512a210ac4",
     "frozen/data/roman_example.dataset": "8ef0e1ff80032da8e77c398818fac50539f67a140eaa5e970ade433b6db740ad",
     "frozen/data/roman_example.datavector": "2333c8bf039af57af446ab0edc30524dd37b70759e1fc645bc6b794aa529c7bb",
     "frozen/data/roman_example.mask": "f8d8248a1ee493682a3df43cf4b124334895c4185a178762e270a1025325e149",
     "frozen/data/roman_example.nz": "90a127b0f02c0fbfb4e41de39b6dc77f5b824a80a4a62dbf78fad856af4a41d9",
+    "frozen/data/strong_tatt_example2.modelvector": "15c489ac2201178875d9b3b21d84fc622deda300697ff4993c5b5607b2cca0a7",
     "frozen/data/tatt_roman_fourier.dataset": "cb6c41b2d022adab51723bd47f3192e7527d67689b1ece706be7d24eae38d65b",
     "frozen/data/tatt_roman_fourier.modelvector": "700afbc0eb513022f29b99127fbf1cd7eb23baadec3810dcd2837e0c0009725a",
     "frozen/data/tatt_roman_fourier_ones.dataset": "dea40a7285d4630f832c461e14669b0f088ccdfaaac26534aaf32bcb04f4cb9d",
     "frozen/frozen_config_example1.py": "6d79a763dd120f76ecf35749d3917f9d807a240ed878640959c9e1312889c6bb",
     "frozen/frozen_config_example2.py": "f2639c1498675a958d335237bafb87d393a0fa10999585a1847ab8aa8329770d",
     "frozen/frozen_config_example2_2x2pt.py": "a5db37d8d11a9d4e162b406f9a150268c49d39975dba916b0f447e4f97be4ae6",
+    "frozen/higher_order_example2.json": "375fcae085a1b2dfcf1934cb92b826d5a44942daa5623f6f1fef1d2ec37d2d1c",
     "frozen/nmodels_example2.npz": "50c52c058b33832f6c60849f390369b3e018a689aed7e73316f2507d12c23d25",
     "frozen/nmodels_focused_example2.npz": "06e9738801e6f4d12cb70ea4e80163c5dc7a6a20ddc380d4f29e24b0df8e3400",
-    "frozen/reference_chi2.json": "9206bae2bdc0d645bd74c79af00288df68854a813d40569791892d439760c09e"
+    "frozen/reference_chi2.json": "f5751edbfc38085c8816a6c703251c3f36f00cc70af56c8fa80c482171f2b911",
+    "frozen/strong_tatt_example2.json": "eed54daaf66267c1f6fc7a15397b72c3fecb14a81758e7210691162307ead419"
   }
 }

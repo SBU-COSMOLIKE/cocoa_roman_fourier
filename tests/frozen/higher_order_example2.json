@@ -1,0 +1,25 @@
+{
+  "changes": {
+    "roman_B2_1": 0.25,
+    "roman_B2_2": 0.25,
+    "roman_B2_3": 0.25,
+    "roman_B2_4": 0.25,
+    "roman_B2_5": 0.25,
+    "roman_B2_6": 0.25,
+    "roman_B2_7": 0.25,
+    "roman_B2_8": 0.25,
+    "roman_BMAG_1": 0.02236024101147949,
+    "roman_BMAG_2": 0.02236024101147949,
+    "roman_BMAG_3": 0.02236024101147949,
+    "roman_BMAG_4": 0.02236024101147949,
+    "roman_BMAG_5": 0.02236024101147949,
+    "roman_BMAG_6": 0.02236024101147949,
+    "roman_BMAG_7": 0.02236024101147949,
+    "roman_BMAG_8": 0.02236024101147949
+  },
+  "example": "example2",
+  "kind": "higher_order",
+  "likelihood_overrides": {
+    "adopt_limber_gs": 0
+  }
+}
