@@ -1,7 +1,7 @@
 {
-  "source": "EXAMPLE_EVALUATE3.yaml",
-  "source_sha256": "7c159c74e053f2e21f1310c6e678b62927adfba0b6fdb592667369d2db37046f",
-  "native_binary_sha256": "3e4d1a60b215559dd66c7e176e0d2285fc7865138231c1a19ac95ac0b31ecc37",
+  "source": "tests/baseline_yamls/EXAMPLE_EVALUATE3.yaml",
+  "source_sha256": "dbca5c81a3422523ef333067269cfad9802752622eca71aa34ca21858af0a21f",
+  "native_binary_sha256": "9c7534fa19a13138d9e59ea2f9b238c8ed6a0cee1010a74b97148464af308a98",
   "measurement": "sqrt(fourth_difference.T @ masked_inverse_covariance @ fourth_difference / 70)",
   "h": 0.025,
   "physical_columns": [
@@ -164,6 +164,8 @@
   ],
   "camb": {
     "halofit_version": "mead2020",
+    "halofit_tol": 1e-07,
+    "HMCode_sigma_tol": 1e-06,
     "AccuracyBoost": 1.05,
     "lens_potential_accuracy": 1.0,
     "kmax": 10,
@@ -193,24 +195,24 @@
   },
   "reported_sigma_by_setting": {
     "FKEM_150": {
-      "w0": 0.007923,
-      "wa": 0.003263,
-      "roman_B1_8": 3.062e-13
+      "w0": 0.003287,
+      "wa": 0.0006302,
+      "roman_B1_8": 3.288e-13
     },
     "FKEM_200": {
-      "w0": 0.008094,
-      "wa": 0.003266,
-      "roman_B1_8": 3.109e-13
+      "w0": 0.003545,
+      "wa": 0.000635,
+      "roman_B1_8": 3.301e-13
     },
     "SVD_150": {
-      "w0": 0.007917,
-      "wa": 0.003263,
-      "roman_B1_8": 3.052e-13
+      "w0": 0.003283,
+      "wa": 0.0006305,
+      "roman_B1_8": 3.284e-13
     },
     "SVD_200": {
-      "w0": 0.008085,
-      "wa": 0.003265,
-      "roman_B1_8": 3.12e-13
+      "w0": 0.003538,
+      "wa": 0.0006337,
+      "roman_B1_8": 3.316e-13
     }
   },
   "sigma_precision": "Values reported to four significant digits by the test. All unlisted parameter coordinates remain at center.",
