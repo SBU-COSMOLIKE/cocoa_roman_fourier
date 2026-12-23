@@ -318,8 +318,10 @@ def _ordinary_nonlimber_inputs(
     """
     from cobaya.yaml import yaml_load_file
 
+    from shared_test_units.baseline_yamls import yaml_path
+
     assert not tatt
-    path = Path(__file__).resolve().parents[2] / example
+    path = yaml_path(tests_dir=Path(__file__).resolve().parents[1], relative=example)
     info = yaml_load_file(str(path))
     point = info.pop("sampler")["evaluate"]["override"]
     return info, point
