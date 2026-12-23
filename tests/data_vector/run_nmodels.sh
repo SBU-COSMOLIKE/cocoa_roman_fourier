@@ -1,6 +1,8 @@
 #!/bin/bash
-# The 50 broad and 25 focused joint draws of the live 3x2pt example.
+# The 50 broad and 25 focused joint draws of the 3x2pt example.
 # Sourced inside stage 4 after the working YAMLs and run copy are prepared.
+# Its steps read the run's working copy of EXAMPLE_EVALUATE2.yaml
+# (COCOA_TEST_YAMLS), which holds the settings that stage 2 selected.
 if [ -z "${RUN_DIR:-}" ]; then
   pfail 'RUN_DIR'
   return 1

@@ -66,6 +66,10 @@ if begin_stage 2 "integration and projection accuracy"; then
       --directory "${RUN_DIR:?}" \
       || { error "STEP FAILED: fourier_cap_preflight"; return 1; }
   fi
+  # The scan reads the 3x2pt settings from the run's working copy of
+  # EXAMPLE_EVALUATE2.yaml and fails unless they are the MCMC settings
+  # of the example. It runs here, before apply_ordinary writes the
+  # selections of this stage into that copy.
   run_step fourier_cap_scan "${CAP_RANKS:?}" \
     "${DATA_VECTOR_DIR:?}/nonlimber_settings_scan.py" \
     --fourier-cap-scan --mpi \

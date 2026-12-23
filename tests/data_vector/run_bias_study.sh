@@ -24,6 +24,11 @@ fi
 # line for each of the three steps, and run_step runs all three again:
 #   check passes -> the "1" lines stay; run_step skips the three steps
 #   check fails  -> "bias_check_LABEL 0", ... appended; the steps run
+#
+# LABEL runs over the cases with galaxy clustering (gg). Cosmic shear
+# has none: survey_reporting.py bias refuses a case without gg, and a
+# case with cluster-galaxy clustering (cg), which does not support a
+# nonzero quadratic bias b2.
 for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt w0wa_3x2pt; do
   if step_done "bias_check_${LABEL}" || step_done "bias_fisher_${LABEL}" || \
       step_done "bias_compare_${LABEL}"; then

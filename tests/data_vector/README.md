@@ -154,6 +154,11 @@ selects.
 The [N-random-models check](run_nmodels.sh) uses 25 focused and 50 broad
 points. The [quadratic-bias comparison](run_bias_study.sh) checks the
 clustering approximation separately. The additional quadratic-bias coordinates come from their own uniform priors. The focused region applies to the original survey coordinates.
+The comparison runs for each case with galaxy clustering: 2×2pt and
+3×2pt with NLA and with TATT, and w0waCDM 3×2pt. Cosmic shear has no
+clustering block, so it has no quadratic-bias comparison. The comparison
+reads the committed yamls of `tests/baseline_yamls/`, so the settings
+that the run selects later do not change it.
 
 ### How the run works <a name="how-the-run-works"></a>
 
@@ -879,8 +884,12 @@ settings of the next check.
    settings of the [Evaluate YAML](../../EXAMPLE_EVALUATE2.yaml): the
    [native integration settings](#native_integration_accuracy) and the
    [MCMC CAMB settings](#camb_baseline).
-2. The 75-point check resolves that **live** Evaluate YAML with the class
-   defaults. Its refined prediction uses the [raised settings table](#accuracy_raised_settings),
+2. The 75-point check resolves that Evaluate YAML with the class
+   defaults. Run on its own, it reads the project's
+   [Evaluate YAML](../../EXAMPLE_EVALUATE2.yaml); in a run of
+   `run_end_to_end.sh`, it reads the run's working copy of that YAML,
+   which holds the settings that Stage 2 of the run selected.
+   Its refined prediction uses the [raised settings table](#accuracy_raised_settings),
    set in [the project test settings](../cocoa_test_utils.py)
    and the shared high-accuracy CAMB settings. Keep these aligned with the table.
 3. Run the command below. Check its printed MCMC settings for CosmoLike,
@@ -1074,6 +1083,16 @@ test margin. [Saved fiducial comparison](figures/nonlimber_lowrank_fiducial.json
 It tests that pair of configurations. Figure 10, cap 225
 against cap 400, uses FKEM in both calculations.
 
+The caps of the joint refinement follow the `lmax_nonlimber` that the
+end-to-end run selected:
+
+- below 400, its reference uses `lmax_nonlimber: 400`, and it compares
+  the selected cap with caps 400, 500 and 600;
+- from 400 to 799, its reference uses `lmax_nonlimber: 800`, and it
+  compares the selected cap with caps 800, 900 and 1000;
+- at 800 or above, the joint refinement fails, because it has no
+  verified reference above cap 800.
+
 #### Cap comparison <a name="nonlimber_caps"></a>
 
 Galaxy clustering and galaxy–shear use FKEM below the shared multipole
@@ -1181,6 +1200,13 @@ Cosmology, nuisance parameters, CAMB spectra and ordinary native accuracy
 stay fixed at each point; both non-Limber early exits are zero for the cap
 comparisons. CAMB runs once per point. All 15 Fourier band centers are
 measured through multipole 4000.
+
+The scan reads the production setting from the 3×2pt Evaluate YAML, as
+the [N-random-models check](#nmodels_check) does: run on its own, from
+the project's `EXAMPLE_EVALUATE2.yaml`; in a run of `run_end_to_end.sh`,
+from the run's working copy. The scan fails unless that YAML holds the
+MCMC settings of the example. The end-to-end run runs it first in
+Stage 2, before the selections of that stage change the working copy.
 
 The scan uses the full retained 3×2pt precision to report joint
 $`\Delta\chi^2`$, separate galaxy-clustering (gg) and galaxy–shear (gs)
