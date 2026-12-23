@@ -72,7 +72,7 @@ from cobaya.yaml import yaml_dump, yaml_load
 
 import cocoa_test_utils as u
 from shared_test_units.freeze import _read_freeze_source, configure_nmodels_threads
-from shared_test_units.baseline_yamls import tests_path
+from shared_test_units.baseline_yamls import example_yaml_path, tests_path
 from shared_test_units.nonlimber_bias import (
     native_projection_controls,
     paired_bias_distances,
@@ -142,7 +142,7 @@ def load_scan_inputs(
     # settings of EXPECTED must be the MCMC settings of the example
     info, center = nmodels_current_info(u=u, example=EXAMPLE)
     source = u.EXAMPLES[EXAMPLE]["provenance"]
-    declared = _read_freeze_source(str(TESTS.parent), source)
+    declared = _read_freeze_source(str(TESTS.parent), example_yaml_path(u, source))
     camb = info["theory"]["camb"]["extra_args"]
     if declared["theory"]["camb"]["extra_args"] != camb:
         raise ValueError("Expanded CAMB parameters differ from the source YAML.")

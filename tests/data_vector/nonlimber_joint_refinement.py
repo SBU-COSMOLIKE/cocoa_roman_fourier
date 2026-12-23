@@ -60,6 +60,7 @@ study = JointRefinement(
     sizes_getter="compute_data_vector_3x2pt_fourier_sizes",
     blocks=OPTICAL_BLOCKS,
     split=("gs", "gg"),
+    adaptive_caps=True,
     projection={
         "nonlimber_lowrank_gg": 0,
         "adopt_limber_gg": 0,
