@@ -1,5 +1,19 @@
 #!/bin/bash
 # Run-local LCDM Fisher references for shear and the full Fourier vector.
+#
+# Each LABEL has two separate folders under RUN/survey_fisher/LABEL/:
+#   - fom_summary/: the FoM check that this file runs, only with
+#     --with-fisher;
+#   - point_reference/: the joint Fisher of the case's point bank, which
+#     the later step survey_draws writes. Nothing here moves or reads it.
+#
+# run_fisher_step (fisher_resume.sh) runs each FoM check. A complete
+# fom_summary/ (fisher/, reference/ and wall_time.txt) whose FoM verdict
+# failed (an estimated change of 1% or more on the last step) is a
+# failed test: the loop goes on, and the run ends with status 1. On
+# --resume such a folder stays in place and its step does not run again;
+# any other folder of an unfinished step moves to RUN/incomplete/
+# (archive_incomplete_step.sh), and the step runs again.
 
 source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 source "${CORE_DIR:?}/shared_test_units/fisher_resume.sh" || return 1

@@ -171,6 +171,35 @@ run. The run changes no yaml of the repository: its
 `recommended_settings.tsv` lists the selected settings, and users copy
 them into their own yamls, or ask an AI assistant to do the transfer.
 
+**The Fisher folders of a run.** Stage 1 keeps two separate Fisher
+folders for a case label `<label>` (for example `3x2pt` or
+`shear_tatt`) under the run's `survey_fisher/<label>/`:
+
+- `point_reference/`: the joint Fisher forecast that the step
+  `survey_draws` writes for every case. The case's point bank,
+  `tests/data_vector/survey_accuracy/<label>/points.json`, is drawn
+  from it.
+- `fom_summary/`: the FoM check of
+  [run_fisher_summaries.sh](run_fisher_summaries.sh), only with
+  `--with-fisher` and only for `shear`, `shear_tatt`, `3x2pt` and
+  `3x2pt_tatt`.
+
+The FoM check fails when the estimated change of a figure of merit (FoM)
+on the last step of its accuracy ladder is 1% or more. A failed check
+whose folder holds every file (`fisher/fisher.npz`,
+`fisher/fom_accuracy.tsv`, `wall_time.txt` and the three files of
+`reference/`, none empty) is a test failure:
+
+- `summary.txt` lists it, the later steps still run, and the run ends
+  with status 1;
+- a resume keeps that folder where it is: it does not move it to
+  `incomplete/` and does not compute it again.
+
+On a resume, any other `fom_summary/` folder of an unfinished step, for
+example one that misses a file, still moves to
+`incomplete/<step>_<YYYYMMDDTHHMMSS>/`, and the step runs again.
+Neither case moves or changes `point_reference/`.
+
 ## The tests <a name="the_tests"></a>
 
 The Roman Fourier forecast uses eight source bins and eight lens bins. Its
@@ -244,14 +273,14 @@ shared list or that it does not hold.
 | [test_matter_power.py](test_matter_power.py) | Also compare the C and Python FAST-PT data-vector predictions over the alignment sweep. |
 | [test_fastpt.py](test_fastpt.py) | Compare the unprojected C and Python FAST-PT kernels using identical linear-power inputs. |
 | [test_nonlimber.py](test_nonlimber.py) | Split the shear and galaxy–shear spectra at a wavenumber cut and check the retained multipole bands, in place of the clustering cut. |
-| [nonlimber_settings_scan.py](nonlimber_settings_scan.py) | Compare FKEM caps 225 and 400 and run the Fourier cap scan against cap 5000. |
+| [nonlimber_settings_scan.py](nonlimber_settings_scan.py) | Compare the production FKEM cap (225 in the class yaml) with cap 400 and run the Fourier cap scan against cap 5000. |
 | [test_emul2.py](test_emul2.py) | Check the EMUL2 providers of the examples and run the E5 emulator comparison. |
 | [redshift_grid_scan.py](redshift_grid_scan.py) | Score each `pk_z_refinement` against the 16-fold redshift grid at one point (Table 6). |
 | [test_shear_source_endpoint.py](test_shear_source_endpoint.py) | Check the shear integral at the last source sample of bin 8, at broad point 40. |
 | [accuracy_run.py](accuracy_run.py) | Bind the survey inputs of the shared MPI accuracy tests to this project. |
 | [run_nmodels.sh](run_nmodels.sh) | Compute the reference vectors of the 50 broad and 25 focused draws and run the N-random-models check; stage 4 sources it. |
 | [run_bias_study.sh](run_bias_study.sh) | Run the quadratic-bias comparison; stage 2 sources it. |
-| [run_fisher_summaries.sh](run_fisher_summaries.sh) | Compute the run's ΛCDM Fisher references for shear and 3×2pt. |
+| [run_fisher_summaries.sh](run_fisher_summaries.sh) | Compute the run's ΛCDM Fisher references and FoM checks for shear and 3×2pt into `survey_fisher/<label>/fom_summary/` ([the Fisher folders of a run](#how-the-run-works)). |
 | [test_logp_buffers.py](test_logp_buffers.py) | Check that strided and read-only input arrays give the same masked likelihood, on a small synthetic measurement. |
 | [print_fastpt_kernels.py](print_fastpt_kernels.py) | Print matched C and Python FAST-PT spectra at this survey's fiducial point. |
 | [apply_selected_settings.py](apply_selected_settings.py) | Write the settings in which a run's working yamls differ from `tests/baseline_yamls/` into a report, or write a reviewed report into the project's yamls. |
@@ -1121,8 +1150,13 @@ Galaxy clustering and galaxy–shear use FKEM below the shared multipole
 cap and Limber above it. Cosmic shear uses Limber. Moving the cap can
 therefore change both galaxy observables, while shear must stay the
 same bit for bit. The cap comparison evaluates CAMB once per model, compares
-caps 225 and 400 at the same point, and then restores the starting
-prediction bit for bit.
+the production cap with cap 400 at the same point, and then restores the
+starting prediction bit for bit.
+
+The production cap, its radial boost and the other numerical controls
+come from the 3×2pt Evaluate YAML, as in the
+[Fourier cap scan](#fourier_cap_scan). The class yaml sets cap 225 and
+radial boost 4, the settings of the saved results below.
 
 **Step :one:**: Compare both caps on the 50 broad and the 25 focused Fisher-region models.
 
@@ -1226,9 +1260,21 @@ measured through multipole 4000.
 The scan reads the production setting from the 3×2pt Evaluate YAML, as
 the [N-random-models check](#nmodels_check) does: run on its own, from
 the project's `EXAMPLE_EVALUATE2.yaml`; in a run of `run_end_to_end.sh`,
-from the run's working copy. The scan fails unless that YAML holds the
-MCMC settings of the example. The end-to-end run runs it first in
-Stage 2, before the selections of that stage change the working copy.
+from the run's working copy. Every numerical control comes from that
+YAML: the caps, boosts, integration levels, low-rank settings and
+early-exit tolerances of the likelihood, and the CAMB `AccuracyBoost`,
+`k_per_logint` and `kmax`. The scan stops when the YAML lacks one of
+these controls or changes a fixed choice of the model:
+
+- in CAMB, HMCode2020 (`halofit_version: mead2020`) and the effective
+  number of neutrino species $`N_{\rm eff}=3.046`$ (`nnu` and
+  `standard_neutrino_neff`);
+- non-Limber FKEM clustering and galaxy–shear (`adopt_limber_gg`,
+  `adopt_limber_gs` and `nonlimber_lowrank_gg` at 0);
+- NLA intrinsic alignment (`IA_model: 0`).
+
+The end-to-end run runs the scan first in Stage 2, before the
+selections of that stage change the working copy.
 
 The scan uses the full retained 3×2pt precision to report joint
 $`\Delta\chi^2`$, separate galaxy-clustering (gg) and galaxy–shear (gs)
@@ -1447,6 +1493,11 @@ fourth-order curvature as well as numerical noise. The
 [FoM screen](#fom_ladder_results) uses cap 225 and measures a different
 quantity.
 [Stencil coordinates, settings and measurements](figures/derivative_handoff.json).
+
+The bound stays 0.005, so the test keeps reporting this $`w_0`$ failure.
+The test reads the CPL example `EXAMPLE_EVALUATE3.yaml` from
+`tests/baseline_yamls/`; in a run of `run_end_to_end.sh` it reads the
+run's working copy instead.
 
 ## Hybrid-emulator accuracy test <a name="hybrid-emulator-accuracy-test"></a>
 

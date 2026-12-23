@@ -8,6 +8,14 @@ is a separate diagnostic. Follow _run_legacy_scan to scan_partition
 for its predictions or refine_archive to repeat selected points on a
 denser radial grid.
 
+Every mode that builds a model reads the example's resolved
+configuration (the run's working copy inside a test run). checked_controls
+reads its numerical controls (NUMERICAL_KEYS, CAMB_NUMERICAL_KEYS) as they
+are and fixes only the CAMB physics of REQUIRED_CAMB_PHYSICS and the
+STRUCTURAL_SETTINGS. The production cap and radial boost of the two-cap
+comparison are therefore those of the configuration; the upper cap is
+UPPER_CAP.
+
 Evaluate CAMB once per saved cosmology and reuse that physical state at both
 caps. The cap change affects both projections. The reported full prediction
 distance includes their signed inverse-covariance cross term. Shear must be
@@ -89,18 +97,25 @@ from shared_test_units.suites import (
 EXAMPLE = "example2"
 UPPER_CAP = 400
 LIKELIHOOD = "roman_fourier.combo_3x2pt"
+# Fixed CAMB physics: HMCode2020 nonlinear power and N_eff = 3.046.
 REQUIRED_CAMB_PHYSICS = {
     "halofit_version": "mead2020",
     "nnu": 3.046,
     "standard_neutrino_neff": 3.046,
 }
+# CAMB numerical controls the YAML must state; the scan runs their values
+# from the resolved configuration.
 CAMB_NUMERICAL_KEYS = ("AccuracyBoost", "k_per_logint", "kmax")
+# Fixed model choices: non-Limber clustering (gg) and galaxy-shear (gs),
+# FKEM for clustering (nonlimber_lowrank_gg 0, no SVD) and NLA (IA_model 0).
 STRUCTURAL_SETTINGS = {
     "adopt_limber_gg": 0,
     "adopt_limber_gs": 0,
     "nonlimber_lowrank_gg": 0,
     "IA_model": 0,
 }
+# Likelihood numerical controls, all read from the resolved configuration
+# (the run's working copy inside a test run) and never fixed here.
 NUMERICAL_KEYS = (
     "lmax_nonlimber", "accuracyboost", "internal_accuracyboost",
     "integration_accuracy", "integration_accuracy_ss", "integration_accuracy_gs",
@@ -111,7 +126,20 @@ NUMERICAL_KEYS = (
 
 
 def checked_controls(info):
-    """Read numerical controls from the resolved YAML; require fixed physics."""
+    """Read numerical controls from the resolved YAML; require fixed physics.
+
+    Arguments:
+      info = resolved Cobaya input of the example.
+
+    Returns:
+      (options, camb): the resolved likelihood block and CAMB extra_args.
+      Their NUMERICAL_KEYS and CAMB_NUMERICAL_KEYS values are the settings
+      the scan runs.
+
+    Raises:
+      ValueError when a key is missing, or when a value of
+      REQUIRED_CAMB_PHYSICS or STRUCTURAL_SETTINGS differs.
+    """
     camb = info["theory"]["camb"]["extra_args"]
     options = info["likelihood"][LIKELIHOOD]
     missing_camb = sorted((set(REQUIRED_CAMB_PHYSICS) | set(CAMB_NUMERICAL_KEYS)) - camb.keys())
@@ -362,11 +390,14 @@ def scan_partition(
 
     Each row is evaluated once through Cobaya (CAMB and the production
     settings), then at every (radial boost, cap) setting with both
-    early-exit tolerances at 0; CAMB does not run again. The first
-    setting gives the production vector bit for bit when it matches the
-    production controls, every setting
-    must leave the shear block unchanged, and the production controls
-    must give back the production vector at the end.
+    early-exit tolerances at 0; CAMB does not run again. Three checks
+    follow:
+      - the first setting must give the production vector bit for bit,
+        but only when it equals the production (radial boost, cap) and
+        both production early-exit tolerances are 0;
+      - every setting must leave the shear block unchanged;
+      - the production controls must give back the production vector at
+        the end.
 
     Arguments:
       info               = resolved Cobaya input of the example.
@@ -576,7 +607,10 @@ def read_radial_nodes(
         ]
 
     table = TablePrefix.in_dll(ct.CDLL(ci.__file__), "Ntable")
-    # The FFTLog grid rounds the product of boosts up to a power of two.
+    # The FFTLog grid starts from 512 nodes (set_nl_nchi in the
+    # cosmolike non-Limber interface). Above a product of boosts of 1 it
+    # rounds the product up to a power of two m and keeps 511 x m + 1
+    # nodes; at or below 1 it keeps ceil(512 x product) nodes.
     # Example: accuracyboost 2 and boost 4 give 2^3 = 8 and 511 x 8 + 1 =
     # 4089 nodes.
     factor = accuracyboost * boost

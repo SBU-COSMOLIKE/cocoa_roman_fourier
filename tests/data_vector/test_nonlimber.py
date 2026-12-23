@@ -299,16 +299,19 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #     python -m pytest ./projects/roman_fourier/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -s
 
 def _ordinary_nonlimber_inputs(
-    example,  # production CPL Evaluate YAML relative to the project root
+    example,  # CPL Evaluate YAML name, read from the test YAML folder
     tatt,  # the diagnostic uses the example's NLA settings
 ):
     """Read sampled w0, w0+wa and lens bias at the Roman Fourier CPL fiducial.
 
     The shared tolerance suite calls this function for the configuration
-    and the point it evaluates.
+    and the point it evaluates. baseline_yamls.yaml_path gives the run's
+    working copy inside a test run (COCOA_TEST_YAMLS set), else the copy
+    in tests/baseline_yamls/, so the test uses the run's settings.
 
     Arguments:
-      example = the CPL Evaluate yaml, relative to the project folder.
+      example = the CPL Evaluate yaml, named relative to the project
+                folder (for example "EXAMPLE_EVALUATE3.yaml").
       tatt    = True asks for TATT intrinsic alignment; this comparison
                 runs with NLA only, so True fails the assertion below.
 
@@ -328,7 +331,10 @@ def _ordinary_nonlimber_inputs(
 
 
 # The bounds noise_bound, handoff_margin and svd_margin come from this
-# project's measurement (the comment block above).
+# project's measurement (the comment block above). The w0 column exceeds
+# noise_bound = 0.005 at cap 150, so the hand-off test reports a failure;
+# the section on the non-Limber early-exit tolerance checks of
+# tests/data_vector/README.md gives the measured values.
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
