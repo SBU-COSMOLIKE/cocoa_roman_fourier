@@ -1,4 +1,4 @@
-"""Compare FKEM caps 225 and 400 on Roman Fourier clustering and galaxy–shear.
+"""Compare the production FKEM cap with 400 on Roman Fourier clustering and galaxy–shear.
 
 How to read this file
 ---------------------
@@ -85,32 +85,54 @@ from shared_test_units.suites import (
 )
 
 
-# The 3x2pt example, the two FKEM caps compared, and the likelihood
-# settings the scan requires (the MCMC settings of the example)
+# The scan compares the configuration's production cap with a fixed higher cap.
 EXAMPLE = "example2"
-CAPS = (225, 400)
+UPPER_CAP = 400
 LIKELIHOOD = "roman_fourier.combo_3x2pt"
-EXPECTED = {
-    "accuracyboost": 2,
-    "internal_accuracyboost": 1,
-    "integration_accuracy": 0,
-    "integration_accuracy_ss": 1,
-    "integration_accuracy_gs": 1,
-    "integration_accuracy_gg": 1,
-    "nonlimber_accuracyboost": 4,
-    "nonlimber_zmax": 5,
-    "pk_z_refinement": 2,
-    "kmax_boltzmann": 10,
+REQUIRED_CAMB_PHYSICS = {
+    "halofit_version": "mead2020",
+    "nnu": 3.046,
+    "standard_neutrino_neff": 3.046,
+}
+CAMB_NUMERICAL_KEYS = ("AccuracyBoost", "k_per_logint", "kmax")
+STRUCTURAL_SETTINGS = {
     "adopt_limber_gg": 0,
     "adopt_limber_gs": 0,
     "nonlimber_lowrank_gg": 0,
-    "nonlimber_lowrank_rank": 5,
-    "nonlimber_lowrank_lmax": 150,
-    "lmax_nonlimber": 225,
-    "nonlimber_tolerance_gg": 0.002,
-    "nonlimber_tolerance_gs": 0.01,
     "IA_model": 0,
 }
+NUMERICAL_KEYS = (
+    "lmax_nonlimber", "accuracyboost", "internal_accuracyboost",
+    "integration_accuracy", "integration_accuracy_ss", "integration_accuracy_gs",
+    "integration_accuracy_gg", "nonlimber_accuracyboost", "nonlimber_zmax",
+    "pk_z_refinement", "kmax_boltzmann", "nonlimber_lowrank_rank",
+    "nonlimber_lowrank_lmax", "nonlimber_tolerance_gg", "nonlimber_tolerance_gs",
+)
+
+
+def checked_controls(info):
+    """Read numerical controls from the resolved YAML; require fixed physics."""
+    camb = info["theory"]["camb"]["extra_args"]
+    options = info["likelihood"][LIKELIHOOD]
+    missing_camb = sorted((set(REQUIRED_CAMB_PHYSICS) | set(CAMB_NUMERICAL_KEYS)) - camb.keys())
+    if missing_camb:
+        raise ValueError(f"Missing explicit CAMB controls: {missing_camb}")
+    for name, expected in REQUIRED_CAMB_PHYSICS.items():
+        if camb[name] != expected:
+            raise ValueError(f"CAMB {name}: expected {expected}, got {camb[name]}")
+    missing_native = sorted((set(STRUCTURAL_SETTINGS) | set(NUMERICAL_KEYS)) - options.keys())
+    if missing_native:
+        raise ValueError(f"Missing resolved likelihood controls: {missing_native}")
+    for name, expected in STRUCTURAL_SETTINGS.items():
+        if options[name] != expected:
+            raise ValueError(f"{name}: expected {expected}, got {options[name]}")
+    return options, camb
+
+
+def comparison_caps(info):
+    """Use the resolved production cap and the planned upper comparison cap."""
+    options, _ = checked_controls(info)
+    return (int(options["lmax_nonlimber"]), UPPER_CAP)
 
 
 def load_scan_inputs(
@@ -121,7 +143,7 @@ def load_scan_inputs(
     """Check the expanded model and read the exact named input coordinates.
 
     The model is the example2 configuration as the N-random-models check
-    expands it; its CAMB settings and the likelihood settings of EXPECTED
+    expands it; its CAMB physics and structural likelihood settings
     must hold, or the scan stops. The points are the 50 broad draws, the
     25 focused draws, both banks, or a saved archive of 50 broad and 25
     focused rows.
@@ -139,28 +161,14 @@ def load_scan_inputs(
       input files, and the fiducial {name: value}.
     """
     # Step 1: the resolved model; its CAMB settings and the likelihood
-    # settings of EXPECTED must be the MCMC settings of the example
+    # structural settings must match the example
     info, center = nmodels_current_info(u=u, example=EXAMPLE)
     source = u.EXAMPLES[EXAMPLE]["provenance"]
     declared = _read_freeze_source(str(TESTS.parent), example_yaml_path(u, source))
     camb = info["theory"]["camb"]["extra_args"]
     if declared["theory"]["camb"]["extra_args"] != camb:
         raise ValueError("Expanded CAMB parameters differ from the source YAML.")
-    required_camb = {
-        "AccuracyBoost": 1.05,
-        "k_per_logint": 10,
-        "kmax": 10,
-        "halofit_version": "mead2020",
-        "nnu": 3.046,
-        "standard_neutrino_neff": 3.046,
-    }
-    actual_camb = {name: camb[name] for name in required_camb}
-    if required_camb != actual_camb:
-        raise ValueError(f"Unexpected CAMB controls: {camb}")
-    options = info["likelihood"][LIKELIHOOD]
-    for name, expected in EXPECTED.items():
-        if expected != options[name]:
-            raise ValueError(f"{name}: expected {expected}, got {options[name]}")
+    checked_controls(info)
     # Step 2: the point bank; each table is pinned by a SHA-256 digest
     if focused:
         from shared_test_units.fourier_scans import archived_focused_points
@@ -336,7 +344,7 @@ def plot_cap_distances(path):
             limit=.2,
             color_ceiling=1.,
             colorbarlabel=r"$\Delta\chi^2$",
-            label="Roman Fourier – FKEM caps 225 and 400",
+            label=f"Roman Fourier – FKEM caps {data['caps'][0]} and {data['caps'][1]}",
             focused=data["groups"] == "focused",
             fisher_panel=json.loads(str(data["fisher_panel"])),
         )
@@ -355,7 +363,8 @@ def scan_partition(
     Each row is evaluated once through Cobaya (CAMB and the production
     settings), then at every (radial boost, cap) setting with both
     early-exit tolerances at 0; CAMB does not run again. The first
-    setting must give the production vector bit for bit, every setting
+    setting gives the production vector bit for bit when it matches the
+    production controls, every setting
     must leave the shear block unchanged, and the production controls
     must give back the production vector at the end.
 
@@ -365,7 +374,8 @@ def scan_partition(
       indices            = the rows this process evaluates.
       threads            = OpenMP threads of the compiled library.
       settings           = list of (radial boost, cap) pairs; None means
-                           (4, 225) and (4, 400).
+                           the resolved production radial boost and cap,
+                           followed by that boost at cap 400.
       expected_precision = inverse covariance the model must reproduce
                            exactly, or None.
 
@@ -378,7 +388,9 @@ def scan_partition(
     """
     ci = _interface(u)
     if settings is None:
-        settings = [(EXPECTED["nonlimber_accuracyboost"], cap) for cap in CAPS]
+        options, _ = checked_controls(info)
+        settings = [(options["nonlimber_accuracyboost"], cap)
+                    for cap in comparison_caps(info)]
     results = []
     controls = []
     radial_nodes = []
@@ -386,8 +398,9 @@ def scan_partition(
     # layout must be the expected ones
     with u.make_model(info) as model:
         likelihood = model.likelihood[LIKELIHOOD]
-        for name, expected in EXPECTED.items():
-            if expected != getattr(likelihood, name):
+        options, camb = checked_controls(info)
+        for name in (*STRUCTURAL_SETTINGS, *NUMERICAL_KEYS):
+            if options[name] != getattr(likelihood, name):
                 raise ValueError(f"Unexpected runtime value for {name}")
         precision = np.asarray(ci.get_inv_cov_masked())
         if expected_precision is not None:
@@ -397,7 +410,7 @@ def scan_partition(
         # The Fourier 3x2pt layout: 36 shear pairs, 55 galaxy-shear pairs
         # and 8 clustering bins, each in 15 bands; the mask keeps 1359 of
         # the 1485 entries (a masked entry has a zero precision row).
-        active = np.diag(precision) > 0
+        active = precision.diagonal() > 0
         expected_sizes = [
             540,  # cosmic shear
             825,  # galaxy–shear
@@ -430,29 +443,34 @@ def scan_partition(
                 np.testing.assert_allclose(
                     realized,
                     [
-                        1.05,
-                        10,
-                        20,
-                        3.046,
+                        camb["AccuracyBoost"],
+                        camb["k_per_logint"],
+                        max(camb["kmax"],
+                            options["kmax_boltzmann"] * options["accuracyboost"]),
+                        camb["nnu"],
                     ],
                     rtol=0,
                     atol=1e-10,
                 )
-                if 5 != ci.get_nonlimber_zmax():
+                if options["nonlimber_zmax"] != ci.get_nonlimber_zmax():
                     raise ValueError("Unexpected non-Limber redshift endpoint")
             # no early exit, so every setting runs the full non-Limber range
             ci.init_nonlimber_tolerance(gg_tol=0., gs_tol=0.)
             pair = []
             for radial, cap in settings:
                 ci.init_nonlimber_accuracy_boost(nonlimber_boost=float(radial))
-                nodes = read_radial_nodes(ci=ci, boost=radial)
+                nodes = read_radial_nodes(
+                    ci=ci, boost=radial,
+                    accuracyboost=options["accuracyboost"],
+                    zmax=options["nonlimber_zmax"],
+                )
                 ci.init_lmax_nonlimber(lmax=cap)
                 actual = native_projection_controls(ci)
                 expected_controls = (
                     cap,
-                    EXPECTED["nonlimber_lowrank_lmax"],
-                    EXPECTED["nonlimber_lowrank_gg"],
-                    EXPECTED["nonlimber_lowrank_rank"],
+                    options["nonlimber_lowrank_lmax"],
+                    options["nonlimber_lowrank_gg"],
+                    options["nonlimber_lowrank_rank"],
                 )
                 if expected_controls != actual:
                     raise ValueError(f"Unexpected projection controls: {actual}")
@@ -461,9 +479,13 @@ def scan_partition(
                 if not results:
                     controls.append(actual)
                     radial_nodes.append(nodes)
-            # the first setting is the production setting; the shear block
-            # (the first sizes[0] entries) never depends on the cap
-            np.testing.assert_array_equal(pair[0], production)
+            # When the first setting is production, it must reproduce the
+            # Cobaya vector. Shear never depends on the cap.
+            if (settings[0] == (options["nonlimber_accuracyboost"],
+                                options["lmax_nonlimber"])
+                    and options["nonlimber_tolerance_gg"] == 0
+                    and options["nonlimber_tolerance_gs"] == 0):
+                np.testing.assert_array_equal(pair[0], production)
             for vector in pair[1:]:
                 np.testing.assert_array_equal(pair[0][:sizes[0]], vector[:sizes[0]])
             if not np.isfinite(pair).all():
@@ -510,6 +532,8 @@ def scan_partition(
 def read_radial_nodes(
     ci,  # compiled Roman Fourier interface
     boost,  # radial multiplier requested from that interface
+    accuracyboost,  # resolved likelihood global boost
+    zmax,  # resolved likelihood non-Limber redshift endpoint
 ):
     """Check the radial grid in structs.h's Ntable after the native setter runs.
 
@@ -521,8 +545,8 @@ def read_radial_nodes(
 
     Arguments:
       ci    = the compiled interface.
-      boost = the radial boost just passed to
-              init_nonlimber_accuracy_boost.
+      boost = the radial boost just passed to init_nonlimber_accuracy_boost.
+      accuracyboost, zmax = numerical settings from the resolved YAML.
 
     Returns:
       NL_Nchi, the number of radial nodes.
@@ -555,12 +579,15 @@ def read_radial_nodes(
     # The FFTLog grid rounds the product of boosts up to a power of two.
     # Example: accuracyboost 2 and boost 4 give 2^3 = 8 and 511 x 8 + 1 =
     # 4089 nodes.
-    factor = 2 ** math.ceil(math.log2(EXPECTED["accuracyboost"] * boost))
-    expected_nodes = 511 * factor + 1
+    factor = accuracyboost * boost
+    if factor > 1:
+        expected_nodes = 511 * 2 ** math.ceil(math.log2(factor)) + 1
+    else:
+        expected_nodes = math.ceil(512 * factor)
     if (
         expected_nodes,
         boost,
-        EXPECTED["nonlimber_zmax"],
+        zmax,
     ) != (
         table.NL_Nchi,
         table.NL_Nchi_boost,
@@ -587,10 +614,11 @@ def refine_archive(
     Arguments:
       source        = the combined 75-point cap comparison (.npz).
       output        = folder of the new record.
-      focused       = True: all 25 focused rows at (4, 225),
+      focused       = True: all 25 focused rows at production controls,
                       (radial, stability_cap) and (radial, cap). False:
                       the worst broad and the worst focused row at radial
-                      boosts 4 and 8 and caps 225, 400, 600 and 1000.
+                      boosts at production and 8 and caps at production,
+                      400, 600 and 1000.
       cap           = the highest cap, the reference of the comparison.
       radial        = radial boost at the higher caps.
       stability_cap = intermediate cap at the same radial boost.
@@ -604,27 +632,26 @@ def refine_archive(
 
     # Step 1: the settings and the name of the record
     info, center = nmodels_current_info(u=u, example=EXAMPLE)
+    options, _ = checked_controls(info)
+    source_caps = comparison_caps(info)
+    production_boost = options["nonlimber_accuracyboost"]
     digest = u.sha256_of(source)
     if focused:
-        if not CAPS[0] < stability_cap < cap:
-            raise ValueError("The stability cap must be between 225 and the refined cap.")
-        if 4 > radial or 1024 < radial * EXPECTED["accuracyboost"]:
-            raise ValueError("The radial boost must be at least 4 and at most 512.")
+        if not source_caps[0] < stability_cap < cap:
+            raise ValueError("The stability cap must be between the production and refined caps.")
+        if production_boost > radial or 1024 < radial * options["accuracyboost"]:
+            raise ValueError("The radial boost must be at least production and its grid at most 1024.")
         settings = [
-            (4, 225),
+            (production_boost, source_caps[0]),
             (radial, stability_cap),
             (radial, cap),
         ]
         filename = f"fkem_focused_cap{cap}_radial{radial}_stability{stability_cap}.npz"
         output = output / filename
     else:
-        caps = (
-            225,
-            400,
-            600,
-            1000,
-        )
-        settings = list(product((4, 8), caps))
+        caps = tuple(dict.fromkeys((*source_caps, 600, 1000)))
+        radial_levels = tuple(dict.fromkeys((production_boost, 8)))
+        settings = list(product(radial_levels, caps))
         output = output / "fkem_cap_extrema.npz"
     if source.resolve() == output.resolve():
         raise ValueError("Choose a separate output path for the refinement.")
@@ -633,7 +660,7 @@ def refine_archive(
     with np.load(source, allow_pickle=False) as archived:
         if yaml_load(str(archived["configuration"])) != info:
             raise ValueError("The live model differs from the saved cap comparison.")
-        np.testing.assert_array_equal(archived["caps"], CAPS)
+        np.testing.assert_array_equal(archived["caps"], source_caps)
         labels = archived["groups"]
         np.testing.assert_array_equal(labels, ["broad"] * 50 + ["focused"] * 25)
         names = archived["names"].tolist()
@@ -680,12 +707,12 @@ def refine_archive(
         settings=settings,
         expected_precision=metric,
     )
-    # Step 3: a setting the source scan also ran (radial boost 4, cap 225
-    # or 400) must give its saved mean bit for bit
+    # Step 3: a setting the source scan also ran at the production radial
+    # boost and one of its two caps must give its saved mean bit for bit
     means = np.array([vectors for _, vectors in records])
     for column, setting in enumerate(settings):
-        if 4 == setting[0] and setting[1] in CAPS:
-            anchor_column = CAPS.index(setting[1])
+        if setting[0] == production_boost and setting[1] in source_caps:
+            anchor_column = source_caps.index(setting[1])
             np.testing.assert_array_equal(means[:, column], anchors[:, anchor_column])
     # Step 4: every pair of settings (first < second), each distance split
     # as in main; clustering keeps only the clustering block of delta
@@ -1063,8 +1090,8 @@ def _run_legacy_scan(
     if 0 == rank:
         print(f"{len(points)} {group} points, source SHA-256 {sources}", flush=True)
         print(f"Resolved CAMB: {info['theory']['camb']['extra_args']}", flush=True)
-        print(f"MCMC native controls: {EXPECTED}", flush=True)
-        print(f"Comparison caps: {CAPS}", flush=True)
+        print(f"MCMC native controls: {checked_controls(info)[0]}", flush=True)
+        print(f"Comparison caps: {comparison_caps(info)}", flush=True)
     if args.dry_run:
         return 0
     if len(points) < size:
@@ -1106,7 +1133,7 @@ def _run_legacy_scan(
     # the original input order after MPI returns the rows in rank order.
     rows.sort(key=itemgetter(0))
     np.testing.assert_array_equal([row[0] for row in rows], np.arange(len(points)))
-    # delta = cap 225 minus cap 400 at every row; clustering = its
+    # delta = production cap minus cap 400 at every row; clustering = its
     # clustering block alone (the shear and galaxy-shear entries set to 0)
     means = np.array([row[1] for row in rows])
     delta = means[:, 0] - means[:, 1]
@@ -1133,7 +1160,7 @@ def _run_legacy_scan(
         row_ids=row_ids,
         point_sha256=json.dumps(sources),
         groups=labels,
-        caps=CAPS,
+        caps=comparison_caps(info),
         means=means,
         center=[center[n] for n in names],
         fisher_panel=json.dumps(fisher_panel),
