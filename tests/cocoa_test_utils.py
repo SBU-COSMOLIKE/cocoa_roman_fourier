@@ -75,18 +75,56 @@ from shared_test_units import freeze as _cct_freeze
 
 # ---- TATT -------------------------------------------------------------------
 
-# The TATT (Tidal Alignment and Tidal Torquing, an intrinsic-alignment
-# model with tidal second-order terms) tests replace these values in the
-# frozen point: roman_A2_1 is the amplitude of the tidal-torquing term,
-# roman_A2_2 its redshift exponent, and roman_BTA_1 the density-weighting
-# coefficient b_TA. In the NLA reference point A2_1 and BTA_1 are zero, so
-# the nonzero values here make the TATT reference exercise the
-# second-order terms.
+# TATT (Tidal Alignment and Tidal Torquing) is an intrinsic-alignment
+# model with tidal second-order terms. The frozen configurations use the
+# power-law redshift evolution (IA_redshift_evolution 3) with CosmoLike's
+# pivot redshift z_piv = 0.62:
+#   - A1(z) = A1_1 ((1+z)/1.62)^A1_2, the tidal-alignment amplitude, the
+#     only term of NLA;
+#   - A2(z) = A2_1 ((1+z)/1.62)^A2_2, the tidal-torquing amplitude;
+#   - b_TA = BTA_1, the density weighting of the alignment term, the same
+#     at every redshift.
+# Under NLA the A2 and b_TA terms are zero, whatever values the point holds.
+#
+# TATT_POINT is the weak TATT point. The TATT tests write these values
+# over the frozen point, where roman_A2_1, roman_A2_2 and roman_BTA_1 are
+# zero; A1 keeps its frozen value. roman_A2_1 and roman_BTA_1 are small
+# (0.05), so the tidal second-order terms change the prediction only a
+# little: an error in them can stay inside the 0.2 chi2 band of the TATT
+# tests.
+#
+# TATT_POINT is also the anchor of the TATT Fisher work. The TATT chi2
+# references, the TATT data vector (TATT_GENERATORS below) and the TATT
+# accuracy checks, whose Fisher matrices and focused points take their
+# TATT coefficients from it, all start from it. It therefore stays as it
+# is, and the strong TATT point below checks the second-order terms.
 TATT_POINT = {
     "roman_A2_1": 0.05,
     "roman_BTA_1": 0.05,
     "roman_A2_2": -1.51541,
 }
+
+# The strong TATT point is a separate record,
+# tests/frozen/strong_tatt_example2.json, with its saved vector in
+# frozen/data/strong_tatt_example2.modelvector; the test
+# test_strong_tatt_frozen_point of data_vector/test_examples.py reads it.
+# Its values are the maximum a posteriori (MAP) point, the sample with the
+# largest posterior, of a DES Y6 LCDM cosmic-shear chain of the TATT-4
+# model, in which bias_ta = 1 is fixed:
+# 12pt_wolensbin2_lin_lcdm_DV0723_R0723.txt, row 18771.
+#
+# DES writes each amplitude as A_DES ((1+z)/1.3)^alpha, with the pivot
+# z = 0.3. The same A(z) at every redshift z needs the same exponent alpha
+# and the amplitude A_CL = A_DES (1.62/1.3)^alpha at the CosmoLike pivot.
+# The five values, with the DES values they come from:
+#   - roman_A1_1  = +0.600526  (a1 = +0.565909)
+#   - roman_A1_2  = +0.269801  (alpha1)
+#   - roman_A2_1  = -0.937845  (a2 = -0.856641)
+#   - roman_A2_2  = +0.411545  (alpha2)
+#   - roman_BTA_1 = 1.0        (bias_ta, which has no redshift dependence)
+# The test writes all five over the TATT variant of the frozen example2
+# point, so A1 changes as well. Here |A2| and b_TA are about 20 times their
+# values at TATT_POINT, so the tidal terms weigh far more in the data vector.
 
 # The TATT variants evaluate against a data vector generated with TATT at
 # the fiducial point. Against an NLA-based vector the TATT chi2 would sit
@@ -99,6 +137,23 @@ TATT_POINT = {
 TATT_GENERATORS = {
     "tatt_roman_fourier.dataset": "example2",
 }
+
+# ---- the higher-order point -------------------------------------------------
+
+# The higher-order point is a second separate record,
+# tests/frozen/higher_order_example2.json, with its saved vector in
+# frozen/data/higher_order_example2.modelvector; the test
+# test_higher_order_frozen_point of data_vector/test_examples.py reads it.
+# It evaluates the frozen 3x2pt example2 with NLA and sets two terms that
+# are zero at every other frozen point, each to one value for all lens bins:
+#   - roman_B2_1 to roman_B2_8, the quadratic galaxy bias b2;
+#   - roman_BMAG_1 to roman_BMAG_8, the magnification bias b_mag, here in
+#     galaxy-shear (gs, galaxy-galaxy lensing) computed without the Limber
+#     approximation: the record sets adopt_limber_gs: 0, as the frozen
+#     example2 does.
+# The record holds no point masses: CosmoLike adds the point-mass term
+# only to the real-space gamma_t(theta), and this project predicts
+# Fourier-space band powers. The values differ from survey to survey.
 
 # ---- configurations ---------------------------------------------------------
 
