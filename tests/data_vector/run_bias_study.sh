@@ -11,14 +11,17 @@ fi
 # inputs, bias_fisher_LABEL builds the joint Fisher and the point bank,
 # bias_compare_LABEL compares the projections on those points.
 #
-# A step marked finished in progress.txt may predate settings that the
-# selections of this run wrote later. So when any of the three finished
-# in an earlier attempt, survey_reporting.py bias first checks the saved files
-# against the current settings, in a subshell with the step settings,
-# its output in logs/bias_verify_LABEL.log: --verify checks the Fisher
-# and the points, --verify-results also the saved comparison. ! inverts
+# The free-bias forecast and its comparisons read tests/baseline_yamls
+# (the 2x2pt cases inherit the parent 3x2pt controls there), so the
+# selections that this run writes later into the working YAMLs do not
+# invalidate them. Other studies read the working YAMLs as usual.
+# A restart still checks the saved work: when any of the three steps
+# finished in an earlier attempt, survey_reporting.py bias checks the
+# saved files in a subshell with the step settings, its output in
+# logs/bias_verify_LABEL.log. --verify checks the saved Fisher and point
+# bank; --verify-results also the saved predictions and scores. ! inverts
 # the status, so the branch runs when the check fails; it appends a 0
-# line for each of the three steps, and run_step runs them again:
+# line for each of the three steps, and run_step runs all three again:
 #   check passes -> the "1" lines stay; run_step skips the three steps
 #   check fails  -> "bias_check_LABEL 0", ... appended; the steps run
 for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt w0wa_3x2pt; do
