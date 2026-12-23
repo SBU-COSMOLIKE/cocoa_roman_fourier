@@ -202,7 +202,7 @@ Each test file groups related calculations. Table 3 lists the configurations and
 The shared test units README of Cosmolike Core, FAQ "What does each
 file of a data-vector folder do?", lists the standard files of a
 data-vector folder. Of that list, this folder keeps the run scripts,
-`test_examples.py`, `test_accuracy.py`, `test_matter_power.py`,
+`test_examples.py`, `test_accuracy.py`, `plot_nmodels_accuracy.py`, `test_matter_power.py`,
 `test_fastpt.py`, `test_nonlimber.py`, `nonlimber_settings_scan.py`,
 `nonlimber_joint_refinement.py`, `test_nonlimber_endpoint.py`, the two
 photo-z files, `test_nz_cache_roundtrip.py`, `test_cache_consistency.py`
@@ -225,6 +225,10 @@ shared list or that it does not hold.
 | [run_nmodels.sh](run_nmodels.sh) | Compute the reference vectors of the 50 broad and 25 focused draws and run the N-random-models check; stage 4 sources it. |
 | [run_bias_study.sh](run_bias_study.sh) | Run the quadratic-bias comparison; stage 2 sources it. |
 | [run_fisher_summaries.sh](run_fisher_summaries.sh) | Compute the run's ΛCDM Fisher references for shear and 3×2pt. |
+| [test_logp_buffers.py](test_logp_buffers.py) | Check that strided and read-only input arrays give the same masked likelihood, on a small synthetic measurement. |
+| [print_fastpt_kernels.py](print_fastpt_kernels.py) | Print matched C and Python FAST-PT spectra at this survey's fiducial point. |
+| [apply_selected_settings.py](apply_selected_settings.py) | Write the settings in which a run's working yamls differ from `tests/baseline_yamls/` into a report, or write a reviewed report into the project's yamls. |
+| [publish_run.sh](publish_run.sh) | Copy the records, figures and working yamls of a finished end-to-end run into `tests/`; source it by hand after the run. |
 
 Run Steps :one: and :two: of the shared test units README of Cosmolike
 Core, section "Frozen regression and likelihood checks", with
@@ -313,7 +317,9 @@ FASTPT comparison", describes the sweep on cosmic shear, 3×2pt and
 2×2pt and the saved comparison of the FAST-PT grids. Here tests 15, 16
 and 17 of `test_matter_power.py` run the sweep on cosmic shear, 3×2pt
 and 2×2pt, and the 3×2pt sweep fixes the one-loop bias amplitudes
-`roman_B2_*` at zero.
+`roman_B2_*` at zero. The notebook
+[COMPARE_CFASTPT_FASTPT.ipynb](../COMPARE_CFASTPT_FASTPT.ipynb) plots the
+unprojected spectra of both codes from the same linear power.
 
 #### Accuracy of the FAST-PT grids <a name="fastpt_minimum"></a>
 
