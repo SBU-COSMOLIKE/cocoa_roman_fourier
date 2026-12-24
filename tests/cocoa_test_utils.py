@@ -261,6 +261,8 @@ EXAMPLES = {
 # lmax likelihood option (the ell range lives in the dataset), so
 # unlike the real-space projects the block carries no lmax key.
 HIGH_ACCURACY_LIKELIHOOD = {
+    "adopt_limber_ss": 0,
+    "nonlimber_tolerance_ss": 0.0,
     # boost 3 is the highest value at which every scanned project still
     # evaluates correctly (desy1xplanck breaks down above it), so the
     # all-knobs check compares the default against 3; the one-at-a-time

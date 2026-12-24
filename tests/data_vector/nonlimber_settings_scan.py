@@ -487,6 +487,7 @@ def scan_partition(
                     raise ValueError("Unexpected non-Limber redshift endpoint")
             # no early exit, so every setting runs the full non-Limber range
             ci.init_nonlimber_tolerance(gg_tol=0., gs_tol=0.)
+            ci.init_nonlimber_tolerance_ss(ss_tol=0.)
             pair = []
             for radial, cap in settings:
                 ci.init_nonlimber_accuracy_boost(nonlimber_boost=float(radial))
@@ -506,19 +507,24 @@ def scan_partition(
                 if expected_controls != actual:
                     raise ValueError(f"Unexpected projection controls: {actual}")
                 np.testing.assert_array_equal(ci.get_nonlimber_tolerance(), [0., 0.])
+                if ci.get_nonlimber_tolerance_ss() != 0.:
+                    raise ValueError("Shear early exit remained enabled")
                 pair.append(np.asarray(ci.compute_data_vector_masked()).ravel())
                 if not results:
                     controls.append(actual)
                     radial_nodes.append(nodes)
             # When the first setting is production, it must reproduce the
-            # Cobaya vector. Shear never depends on the cap.
+            # Cobaya vector. Limber shear does not depend on the cap.
             if (settings[0] == (options["nonlimber_accuracyboost"],
                                 options["lmax_nonlimber"])
                     and options["nonlimber_tolerance_gg"] == 0
-                    and options["nonlimber_tolerance_gs"] == 0):
+                    and options["nonlimber_tolerance_gs"] == 0
+                    and (options.get("adopt_limber_ss", 1) or
+                         options.get("nonlimber_tolerance_ss", 0.0002) == 0)):
                 np.testing.assert_array_equal(pair[0], production)
-            for vector in pair[1:]:
-                np.testing.assert_array_equal(pair[0][:sizes[0]], vector[:sizes[0]])
+            if options.get("adopt_limber_ss", 1):
+                for vector in pair[1:]:
+                    np.testing.assert_array_equal(pair[0][:sizes[0]], vector[:sizes[0]])
             if not np.isfinite(pair).all():
                 raise ValueError(f"Nonfinite prediction at row {index}")
             # the likelihood's own controls must give back the production
@@ -529,6 +535,9 @@ def scan_partition(
             ci.init_nonlimber_tolerance(
                 gg_tol=likelihood.nonlimber_tolerance_gg,
                 gs_tol=likelihood.nonlimber_tolerance_gs,
+            )
+            ci.init_nonlimber_tolerance_ss(
+                ss_tol=float(getattr(likelihood, "nonlimber_tolerance_ss", 0.0002)),
             )
             ci.init_lmax_nonlimber(lmax=likelihood.lmax_nonlimber)
             returned = np.asarray(ci.compute_data_vector_masked()).ravel()
