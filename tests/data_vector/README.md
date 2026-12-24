@@ -200,6 +200,45 @@ example one that misses a file, still moves to
 `incomplete/<step>_<YYYYMMDDTHHMMSS>/`, and the step runs again.
 Neither case moves or changes `point_reference/`.
 
+**Broad-point warnings.** Three kinds of step compare the reference with
+a finer prediction at all 50 points: the grid checks
+(`projections_<probe>`), the scores (`accuracy_<probe>`) and the w0wa
+native postprocessing (`w0wa_native_post`). The reference is stable at
+a point when the two differ by $`\Delta\chi^2 < 0.2`$, strictly below
+0.2. When it is unstable at broad points only, rows 25 to 49 counted
+from zero:
+
+- the step saves each such row and its $`\Delta\chi^2`$ in
+  `broad_warnings/<step>.json` of the run folder and in the probe's
+  record (`grid_selection.json`, `results.json` or
+  `native_postprocessing.json`);
+- it leaves these rows out of the broad selection, goes on and finishes
+  with status 0, so `--resume` skips it;
+- at the end of the run, the warnings are printed again and the run
+  ends with status 1;
+- a rerun of the step that finds every broad reference stable removes
+  its warning file.
+
+[publish_run.sh](publish_run.sh) refuses such a run until
+`--accept-failed STEP` names each step with warnings. Even with the
+option, it refuses the run when the warning file of a finished step is
+missing or disagrees with the probe record, or when a warning file
+belongs to an interrupted step.
+
+A failure at a focused point still stops the step and the run, and so
+does a distance that is not a number, is infinite or is negative. A
+candidate that fails at a broad point with a stable reference stays a
+separate diagnostic of the record.
+
+For cosmic shear, the grid check judges each point on two refinements
+that ran on different node counts. When all requested reference
+refinements ran on one count, it runs finer ones first. A point fails as
+`same_shear_grid` when no such pair exists, and as `unresolved_cutoff`
+when a node count is zero: the shear rule then left the cutoffs of the
+source distributions unresolved. The shared test units README of
+Cosmolike Core, FAQ "Why can a run end with status 1 when its steps
+passed?", gives each rule in full.
+
 ## The tests <a name="the_tests"></a>
 
 The Roman Fourier forecast uses eight source bins and eight lens bins. Its
@@ -284,7 +323,7 @@ shared list or that it does not hold.
 | [test_logp_buffers.py](test_logp_buffers.py) | Check that strided and read-only input arrays give the same masked likelihood, on a small synthetic measurement. |
 | [print_fastpt_kernels.py](print_fastpt_kernels.py) | Print matched C and Python FAST-PT spectra at this survey's fiducial point. |
 | [apply_selected_settings.py](apply_selected_settings.py) | Write the settings in which a run's working yamls differ from `tests/baseline_yamls/` into a report, or write a reviewed report into the project's yamls. |
-| [publish_run.sh](publish_run.sh) | Copy the records, figures and working yamls of a finished end-to-end run into `tests/`; source it by hand after the run. It refuses a run that stopped early, and a run with a failed step unless `--accept-failed STEP` names that step. |
+| [publish_run.sh](publish_run.sh) | Copy the records, figures and working yamls of a finished end-to-end run into `tests/`; source it by hand after the run. It refuses a run that stopped early, and a run with a failed step or a step with broad-point warnings ([How the run works](#how-the-run-works)) unless `--accept-failed STEP` names that step. |
 
 Run Steps :one: and :two: of the shared test units README of Cosmolike
 Core, section "Frozen regression and likelihood checks", with
