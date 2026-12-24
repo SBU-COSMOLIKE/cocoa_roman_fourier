@@ -121,7 +121,7 @@ unset_env_vars () {
   unset -v STAGE_REUSED
   unset -v STAGE_NUMBER STAGE_CHECKED STAGE_PASSED STAGE_FAILED STAGE_SECONDS
   unset -v STEP_THREADS PROGRESS MPIRUN PROBE STAGE STEP
-  unset -v STATUS STEP_SECONDS FAILED END_STATUS PART_NAME
+  unset -v STATUS STEP_SECONDS FAILED BROAD_WARNINGS END_STATUS PART_NAME
   unset -v CAP_RANKS CAP_THREADS CAP_BINDING
 
   # the variables of the part scripts
@@ -919,6 +919,18 @@ if [ -n "${FAILED}" ]; then
   echo "RUN FOLDER: $(display_run_path "${RUN_DIR}")"
   echo "SUMMARY: $(display_run_path "${SUMMARY}")"
   echo "SETTINGS: $(display_run_path "${SETTINGS_LOG}")"
+  END_STATUS=1
+fi
+
+BROAD_WARNINGS=0
+"${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/publication_guard.py" \
+  broad-warnings "${PROJECT_DIR:?}" "${RUN_DIR:?}" || BROAD_WARNINGS=1
+if [ "${BROAD_WARNINGS}" != 0 ]; then
+  if [ -z "${FAILED}" ]; then
+    echo "RUN FOLDER: $(display_run_path "${RUN_DIR}")"
+    echo "SUMMARY: $(display_run_path "${SUMMARY}")"
+    echo "SETTINGS: $(display_run_path "${SETTINGS_LOG}")"
+  fi
   END_STATUS=1
 fi
 
