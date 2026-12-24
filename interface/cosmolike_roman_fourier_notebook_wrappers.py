@@ -211,7 +211,7 @@ _CONFIG = {
     "nonlimber_accuracyboost": 4.0,
     # 0 = non-Limber below lmax_nonlimber; 1 = Limber everywhere
     "adopt_limber_gs": 0,
-    "adopt_limber_ss": 1,
+    "adopt_limber_ss": 0,
     "adopt_limber_gg": 0,
     # non-Limber gg engine: 0 = FKEM, 1 = the low-rank engine
     "nonlimber_lowrank_gg": 0,
