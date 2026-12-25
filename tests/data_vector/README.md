@@ -145,7 +145,7 @@ selects.
 | Question | What changes | Where to read the result |
 | --- | --- | --- |
 | Which observable is sensitive to integration? | One local multiplier changes at a time. Other blocks must keep their original predictions in the block check. | `blocks.json` and `grid_selection.json` |
-| Is Limber accurate enough? | Compare Limber with a low-multipole non-Limber calculation for galaxy clustering and galaxy–shear where present. Only galaxy clustering uses the SVD comparison. | `projection_checks.json` |
+| Is Limber accurate enough? | Compare Limber with a low-multipole non-Limber calculation for cosmic shear, galaxy clustering and galaxy–shear where present. Only galaxy clustering uses the SVD comparison. | `projection_checks.json` |
 | Is the target accurate enough? | Compare the reference prediction with a second, more finely sampled prediction at the same physical point. This measures how much the target itself moved. | `distances.json`, `reference_to_finer` |
 | Is the MCMC setting accurate enough? | Compare each candidate with the more finely sampled prediction. Report focused and broad errors separately. | `results.json` and `accuracy.png` |
 | What does the improvement cost? | Pair the baseline and candidate on the same MPI rank for each timing point. Measure CosmoLike and CAMB separately. | `table1_paired.md` in the run's `tests/data_vector/survey_accuracy/` folder |
@@ -1128,13 +1128,14 @@ check; its Step :four: runs it.
 
 The shared test units README of Cosmolike Core, section "The non-Limber
 checks", explains the projections, FKEM and the low-rank engine. For
-either switch of Table 16, `1` uses Limber at every multipole and `0`
+each switch of Table 16, `1` uses Limber at every multipole and `0`
 uses FKEM below the multipole cap `lmax_nonlimber`.
 
 **Table 16.** The projection settings of the non-Limber checks and their values in this project.
 
 | Observable | Setting | Roman Fourier space default |
 | --- | --- | --- |
+| Cosmic shear | `adopt_limber_ss` | `0` |
 | Galaxy–galaxy lensing | `adopt_limber_gs` | `0` |
 | Galaxy clustering | `adopt_limber_gg` | `0` |
 | FKEM cap | `lmax_nonlimber` | `225` |
@@ -1142,7 +1143,9 @@ uses FKEM below the multipole cap `lmax_nonlimber`.
 | Radial grid boost | `nonlimber_accuracyboost` | `4` |
 | Radial grid end (redshift) | `nonlimber_zmax` | `5.0` |
 
-Both switches are `0` in this project, because the Limber errors
+The cosmic-shear and 3×2pt likelihood yamls set `adopt_limber_ss: 0`,
+so cosmic shear also uses FKEM below the cap. The galaxy–galaxy lensing
+and clustering switches are `0` in this project, because the Limber errors
 measured below are above the $`\Delta\chi^2 < 0.2`$ target. At the
 frozen 3×2pt fiducial, replacing FKEM with Limber at every multipole,
 for one probe at a time, gives these prediction distances:
@@ -1185,17 +1188,20 @@ end-to-end run selected:
 
 #### Cap comparison <a name="nonlimber_caps"></a>
 
-Galaxy clustering and galaxy–shear use FKEM below the shared multipole
-cap and Limber above it. Cosmic shear uses Limber. Moving the cap can
-therefore change both galaxy observables, while shear must stay the
-same bit for bit. The cap comparison evaluates CAMB once per model, compares
+Cosmic shear, galaxy clustering and galaxy–shear use FKEM below the
+shared multipole cap and Limber above it, so moving the cap can change
+all three observables. With `adopt_limber_ss: 1`, cosmic shear uses
+Limber at every multipole, and the comparison then requires the shear
+block to stay the same bit for bit. The cap comparison evaluates CAMB once per model, compares
 the production cap with cap 400 at the same point, and then restores the
 starting prediction bit for bit.
 
 The production cap, its radial boost and the other numerical controls
 come from the 3×2pt Evaluate YAML, as in the
 [Fourier cap scan](#fourier_cap_scan). The class yaml sets cap 225 and
-radial boost 4, the settings of the saved results below.
+radial boost 4, the settings of the saved results below. The saved
+results compute cosmic shear with Limber, so their shear block is the
+same at both caps.
 
 **Step :one:**: Compare both caps on the 50 broad and the 25 focused Fisher-region models.
 
@@ -1205,7 +1211,8 @@ python projects/roman_fourier/tests/data_vector/nonlimber_settings_scan.py --com
 
 The output records the paired survey predictions, the masked inverse covariance,
 the sampled coordinates and both sets of controls. For a full difference $`d`$,
-write $`d=g+s`$, where $`g`$ contains only clustering and $`s`$ only galaxy–shear.
+write $`d=g+s`$, where $`g`$ contains only clustering and $`s`$ the other
+entries: galaxy–shear, and cosmic shear when it uses FKEM.
 The total is $`g^T C^{-1}g+s^T C^{-1}s+2g^T C^{-1}s`$.
 The signed cross term matters even when one galaxy observable dominates.
 The target is $`\Delta\chi^2<0.2`$ at each focused point. Cap 400 is a finite
@@ -1292,7 +1299,7 @@ independent cap-5000 reference. It also scores the production setting. The
 [`nmodels_points_example2.npz`](../nmodels_points_example2.npz) and
 [`nmodels_focused_example2.npz`](../nmodels_focused_example2.npz) banks.
 Cosmology, nuisance parameters, CAMB spectra and ordinary native accuracy
-stay fixed at each point; both non-Limber early exits are zero for the cap
+stay fixed at each point; every non-Limber early exit is zero for the cap
 comparisons. CAMB runs once per point. All 15 Fourier band centers are
 measured through multipole 4000.
 
@@ -1317,8 +1324,9 @@ selections of that stage change the working copy.
 
 The scan uses the full retained 3×2pt precision to report joint
 $`\Delta\chi^2`$, separate galaxy-clustering (gg) and galaxy–shear (gs)
-terms, and their **signed covariance cross term**. These terms sum to the
-joint distance. Cosmic shear must stay unchanged.
+terms, a cosmic-shear (ss) term when cosmic shear uses FKEM, and their
+**signed covariance cross term**. These terms sum to the joint
+distance. With `adopt_limber_ss: 1`, cosmic shear must stay unchanged.
 
 The run checks the native
 cap and tolerance readbacks, restores the production prediction exactly,
@@ -1363,7 +1371,8 @@ mpirun -n 6 --bind-to none python -m mpi4py projects/roman_fourier/tests/data_ve
 ```
 
 Read `fourier_cap_scan.npz` for the vectors, precision, point coordinates,
-settings and four score terms. `fourier_cap_scan.json` gives group maxima
+settings and score terms; its `score_names` array names the terms, with
+the cosmic-shear term `ss` when cosmic shear uses FKEM. `fourier_cap_scan.json` gives group maxima
 and medians against cap 5000, plus the 4800-to-5000 comparison. An
 end-to-end run writes both under `tests/data_vector/figures/fourier_cap_scan/` in its run folder.
 

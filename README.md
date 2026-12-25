@@ -749,7 +749,7 @@ them, and each use takes its values from one place:
   [native integration check](tests/data_vector/README.md#native_integration_results).
 - **Fisher derivatives:** the Fisher setting of the
   [FoM convergence check](tests/data_vector/README.md#fom-convergence),
-  with both non-Limber early exits off.
+  with every non-Limber early exit off.
 - **Covariance:** the [covariance test guide](tests/covariance/README.md#convergence)
   compares the forecast for covariances computed at more accurate
   settings.
