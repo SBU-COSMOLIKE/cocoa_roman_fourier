@@ -22,7 +22,7 @@
     "frozen/data/baryon_spk_power_law.modelvector": "611b68f6230131b29cb720863482b35f2d9b1bb3d35221290ede2b0bcb3a1ca8",
     "frozen/data/baryons_logPkR.h5": "1ab5cc0604925089787dd775740b368db2a83a0d10c88af54f3b3f4bfa33570d",
     "frozen/data/calculate_mask.py": "ae78c872445f38ed01da30180bbf33b784cfdac6fef107850566921f092a6f1b",
-    "frozen/data/higher_order_example2.modelvector": "adefdbcbf0862d050df3118e45800354250a7f912a52227c4e29610b046acb3b",
+    "frozen/data/higher_order_example2.modelvector": "56fea65581bf02421eebe5cc6d9e7b2d1fc4991492de13e581befa44fe7b2719",
     "frozen/data/ones.mask": "689ae087f61bf9778a03268ee59ed303ca9870153c27a9f4c62852940c598969",
     "frozen/data/roman_example.cov": "1e2e2b0f0f2927729bdecdd22e12d41d2494f8e11616e17e46ca69512a210ac4",
     "frozen/data/roman_example.dataset": "8ef0e1ff80032da8e77c398818fac50539f67a140eaa5e970ade433b6db740ad",
@@ -39,7 +39,7 @@
     "frozen/higher_order_example2.json": "375fcae085a1b2dfcf1934cb92b826d5a44942daa5623f6f1fef1d2ec37d2d1c",
     "frozen/nmodels_example2.npz": "50c52c058b33832f6c60849f390369b3e018a689aed7e73316f2507d12c23d25",
     "frozen/nmodels_focused_example2.npz": "06e9738801e6f4d12cb70ea4e80163c5dc7a6a20ddc380d4f29e24b0df8e3400",
-    "frozen/reference_chi2.json": "4105623011e7a36187ca01a95d2443b7262b96f38d1eae7451889f8210f1f017",
+    "frozen/reference_chi2.json": "67a29041cee99eb272a9f7a699c2300dfde208fce12d513a4be74e96620a432c",
     "frozen/strong_tatt_example2.json": "eed54daaf66267c1f6fc7a15397b72c3fecb14a81758e7210691162307ead419"
   }
 }
