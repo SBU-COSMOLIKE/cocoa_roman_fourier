@@ -1,10 +1,11 @@
-"""Check the non-Limber clustering and galaxy-galaxy lensing predictions.
+"""Check the non-Limber clustering, galaxy-galaxy lensing and shear predictions.
 
 Below a multipole cap (lmax_nonlimber, 225 in this project), the
 clustering spectra C_l^gg and the galaxy-galaxy lensing spectra C_l^gs
 are computed without the Limber approximation, which fails at low l for
-kernels that overlap in redshift. The tests, each documented next to its
-class:
+kernels that overlap in redshift. With adopt_limber_ss: 0, the cosmic
+shear spectra C_l^ss use the FKEM projection below the same cap. The
+tests, each documented next to its class:
 
   - TestNonLimberGG, TestNonLimberGGL: each Limber flag reaches the C
     code and changes only its own block of the data vector;
@@ -12,7 +13,13 @@ class:
     SVD clustering engines at the frozen fiducial keeps its measured
     value;
   - TestNonLimberTolerance: the early-exit tolerance, the FKEM hand-off
-    and the noise they put into finite-difference derivatives;
+    and the noise they put into finite-difference derivatives. With
+    shear_checks=True it adds the optional FKEM cosmic-shear checks
+    10-14. Tests 10 and 11 need the real-space shear early exit, so
+    they skip on this Fourier data vector. Tests 12-14 apply here: FKEM
+    against Limber C_ss near the cap, the accuracy-boost scaling of the
+    shear tolerance, and the production vector, bit for bit, after the
+    shear checks;
   - TestSsGsScaleCut: the UV-fraction scale cut of C_ss and C_gs.
 
 A failure means that a non-Limber setting does not reach the C code,
@@ -278,6 +285,14 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #     4 is skipped; the FKEM hand-off (5) and the SVD noise (6)
 #     apply to the Fourier vector.
 #
+#     shear_checks=True adds the FKEM cosmic-shear checks 10-14. The
+#     Fourier shear spectra C_ss_tomo_ells never take the early exit
+#     either, so tests 10 and 11, which need the real-space shear exit,
+#     are skipped. Tests 12-14 apply: FKEM against Limber C_ss at
+#     l = cap - 2, cap - 1 and cap (cap = lmax_nonlimber, 225), the
+#     accuracy-boost scaling of the shear tolerance, and the production
+#     vector, bit for bit, after the shear checks.
+#
 # The stencil noise is the whitened fourth difference of five evaluations
 # (cosmolike_notebook_utils.fisher.get_stencil_noise, step h = 0.025) of
 # the w0, wa and roman_B1_8 columns.
@@ -364,15 +379,20 @@ TestNonLimberTolerance = u.nonlimber_tolerance_suite(
 # |C_UV|/(|C_UV| + |C_IR|) stays below alpha = 0.05. k_max is quoted at
 # z = 0 in h/Mpc, and D is the linear growth factor with D(0) = 1. The
 # kept bands of a spectrum are a prefix in l; its last band center is
-# l_max(k_max). This file checks the cut of cosmic shear C_ss (Limber,
-# the only shear projection in cosmolike) and of galaxy-galaxy lensing
-# C_gs on both projections adopt_limber_gs selects (Limber, and the FKEM
-# non-Limber split).
+# l_max(k_max). This file checks the cut of cosmic shear C_ss on its
+# Limber projection and of galaxy-galaxy lensing C_gs on both
+# projections adopt_limber_gs selects (Limber, and the FKEM non-Limber
+# split).
+#
+# The likelihood also computes shear with FKEM below lmax_nonlimber
+# when adopt_limber_ss: 0, as in the frozen fiducial. The scale-cut
+# driver of C_ss uses Limber at every band center even then, and
+# check 1 below compares it with C_ss_tomo_limber, the Limber spectra.
 #
 # The checks (the shared factory fourier_ss_gs_scale_cut_suite of
 # cosmolike_core/shared_test_units/suites.py), on the frozen 3x2pt fiducial:
-#   1. window off, the scale-cut drivers against the data-vector path,
-#      bit for bit;
+#   1. window off, the scale-cut drivers against the data-vector path
+#      (C_gs) and against C_ss_tomo_limber (C_ss), bit for bit;
 #   2. C_IR + C_UV = C;
 #   3. for C_ss with the intrinsic alignment off, C_IR agrees with an
 #      independent numpy Limber integral;

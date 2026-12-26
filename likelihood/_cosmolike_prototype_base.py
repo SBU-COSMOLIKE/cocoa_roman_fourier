@@ -448,9 +448,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         )))
 
     # Galaxy-galaxy lensing (gs) and galaxy clustering (gg): 0 = exact
-    # (non-Limber) projection below l = 150 and Limber above, 1 = Limber at
-    # every multipole. 0 is this project's default; test_nonlimber.py
-    # measures what Limber would cost.
+    # (non-Limber, FKEM) projection below the multipole cap lmax_nonlimber
+    # and Limber above, 1 = Limber at every multipole. Every class yaml sets
+    # the cap to 225; without the key, init_lmax_nonlimber below uses 150.
+    # 0 is this project's default; test_nonlimber.py measures what Limber
+    # would cost.
     ci.init_adopt_limber_gs(
         adopt_limber_gs=int(getattr(
             self,
@@ -458,6 +460,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
             0,
         )))
 
+    # Cosmic shear (ss): 1 = Limber (used when the key is missing), 0 = FKEM
+    # below the same cap lmax_nonlimber.
     ci.init_adopt_limber_ss(
         adopt_limber_ss=int(getattr(self, "adopt_limber_ss", 1)))
 
@@ -596,9 +600,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # is_linear=False keeps the nonlinear P(k) where the model uses it
       # (True would force the linear spectrum everywhere).
       ci.init_cosmo_runmode(is_linear=False)
-      # the FKEM non-Limber cap (Ntable.LMAX_NOLIMBER): C_gg and C_gs
-      # are non-Limber below it and Limber above; set at every
-      # initialize so no previous likelihood's cap survives
+      # the FKEM non-Limber cap (Ntable.LMAX_NOLIMBER): C_gg, C_gs and,
+      # with adopt_limber_ss: 0, C_ss are non-Limber below it and Limber
+      # above; set at every initialize so no previous likelihood's cap
+      # survives
       ci.init_lmax_nonlimber(lmax=int(getattr(
           self,
           "lmax_nonlimber",

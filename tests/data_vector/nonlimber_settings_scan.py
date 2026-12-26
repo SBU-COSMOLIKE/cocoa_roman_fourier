@@ -1,4 +1,4 @@
-"""Compare the production FKEM cap with 400 on Roman Fourier clustering and galaxy–shear.
+"""Compare the production FKEM cap with 400 on the Roman Fourier spectra that use FKEM.
 
 How to read this file
 ---------------------
@@ -17,9 +17,13 @@ comparison are therefore those of the configuration; the upper cap is
 UPPER_CAP.
 
 Evaluate CAMB once per saved cosmology and reuse that physical state at both
-caps. The cap change affects both projections. The reported full prediction
-distance includes their signed inverse-covariance cross term. Shear must be
-bitwise invariant, and restoring the production controls must restore the mean.
+caps. The cap change affects clustering, galaxy-shear and, with FKEM shear
+(adopt_limber_ss: 0, the value of the resolved example2 configuration),
+shear. The reported full prediction distance includes the signed
+inverse-covariance cross term of the clustering block with the rest. With
+Limber shear (adopt_limber_ss: 1), shear must be bitwise invariant. With
+either shear projection, restoring the production controls must restore the
+mean.
 
 The default uses the 50 saved broad points. Use --combined for the 50 broad
 and 25 conditional Fisher-region ΛCDM draws, or --focused for the latter
@@ -37,7 +41,9 @@ boost nonlimber_accuracyboost sets the number of comoving-distance nodes
 of its FFTLog grid (read_radial_nodes). The prediction distance of two
 masked vectors m_1 and m_2 is (m_1 - m_2)^T P (m_1 - m_2), with P the
 masked inverse covariance (the precision). It splits into a clustering
-part (gg), a galaxy-shear part (gs) and their signed cross term.
+part (gg), a part from the other entries (gs) and their signed cross term.
+The gs part is galaxy-shear alone with Limber shear, and shear plus
+galaxy-shear with FKEM shear.
 
 --fourier-cap-scan is a separate study: the matched 3x2pt mean at caps up
 to 5000 on the 50 broad and 25 focused points
@@ -389,15 +395,19 @@ def scan_partition(
     """Return paired means, the survey precision and verified native layout.
 
     Each row is evaluated once through Cobaya (CAMB and the production
-    settings), then at every (radial boost, cap) setting with both
-    early-exit tolerances at 0; CAMB does not run again. Three checks
-    follow:
+    settings), then at every (radial boost, cap) setting with the
+    three early-exit tolerances (gg, gs and shear) at 0; CAMB does not
+    run again. Three checks follow:
       - the first setting must give the production vector bit for bit,
         but only when it equals the production (radial boost, cap) and
-        both production early-exit tolerances are 0;
-      - every setting must leave the shear block unchanged;
+        the production gg and gs early-exit tolerances are 0 (with FKEM
+        shear, the shear tolerance too);
+      - with Limber shear (adopt_limber_ss: 1), every setting must leave
+        the shear block unchanged; FKEM shear (adopt_limber_ss: 0)
+        changes with the cap and the radial grid, so this check is
+        skipped;
       - the production controls must give back the production vector at
-        the end.
+        the end, with either shear projection.
 
     Arguments:
       info               = resolved Cobaya input of the example.
@@ -514,7 +524,12 @@ def scan_partition(
                     controls.append(actual)
                     radial_nodes.append(nodes)
             # When the first setting is production, it must reproduce the
-            # Cobaya vector. Limber shear does not depend on the cap.
+            # Cobaya vector; with FKEM shear this check also needs a
+            # production shear tolerance of 0.
+            # Limber shear does not depend on the cap or the radial grid,
+            # so only Limber shear must keep the shear block bit for bit
+            # at every setting. FKEM shear (adopt_limber_ss: 0) changes
+            # with them, and the full residual then holds shear too.
             if (settings[0] == (options["nonlimber_accuracyboost"],
                                 options["lmax_nonlimber"])
                     and options["nonlimber_tolerance_gg"] == 0
@@ -1182,8 +1197,12 @@ def _run_legacy_scan(
     delta = means[:, 0] - means[:, 1]
     clustering = delta.copy()
     clustering[:, :sum(runtime["sizes"][:2])] = 0.
-    # Full difference = clustering + galaxy–shear. Evaluate every term with
-    # the same masked inverse covariance and keep the signed cross term.
+    # Full difference = clustering + the rest of delta. With Limber shear
+    # the rest is galaxy-shear alone (the shear block of delta is zero);
+    # with FKEM shear (adopt_limber_ss: 0) it is shear plus galaxy-shear.
+    # The score named "gs" is the distance of that rest. Evaluate every
+    # term with the same masked inverse covariance and keep the signed
+    # cross term.
     scores = paired_bias_distances(
         free_residual=delta,
         zero_residual=clustering,

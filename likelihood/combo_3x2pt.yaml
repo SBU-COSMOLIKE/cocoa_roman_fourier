@@ -19,18 +19,21 @@ accuracyboost: 2.0
 # multiplies it too and sets the output table density. Larger = finer, slower
 internal_accuracyboost: 1.0
 # nonlimber_accuracyboost: density of the radial (comoving-distance) grid where the
-# exact (non-Limber) C_ell sample the galaxy kernels before FFTLog, times
+# exact (non-Limber) C_ell sample the radial kernels before FFTLog, times
 # accuracyboost. Thin lens bins, or an n(z) ending between grid points, need a finer
 # grid; Limber C_ell and P(k, z) tables are unaffected
 # 4 here: the highest bin's n(z) ends at z = 3.99, between the boost-1 radial nodes,
 # so its non-Limber C_gs correction errs by up to 50% (tests/data_vector/README.md);
-# used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
+# used only when adopt_limber_gg: 0, adopt_limber_gs: 0 or adopt_limber_ss: 0
 nonlimber_accuracyboost: 4.0
 # nonlimber_zmax: upper redshift of that radial grid (core default and minimum 4.0);
-# every kernel must end below it, or its non-Limber C_ell is truncated
+# every kernel must end below it, or its non-Limber C_ell is truncated; with
+# adopt_limber_ss: 0, a source bin that ends above it stops the run with an error
 # 5.0 here clears the n(z) end at z = 3.99 and the low-k truncation of the highest
 # bin's transform down to l = 30 (tests/data_vector/README.md);
-# used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
+# grid used only when adopt_limber_gg: 0, adopt_limber_gs: 0 or adopt_limber_ss: 0;
+# even with Limber only, the run stops at start if the P(k, z) table end
+# (pk_zmax_camb or pk_zmax_emulator) is below it; use_emulator: 1 skips this check
 nonlimber_zmax: 5.0
 # pk_z_refinement: redshift sampling of P(k, z) in CosmoLike. CAMB (or the emulator)
 # supplies a cubic spline. CAMB uses dz = 1/35 up to z = 5 and wider steps above:
@@ -67,12 +70,13 @@ nonlimber_tolerance_gg: 0.002
 nonlimber_tolerance_gs: 0.01
 # nonlimber_tolerance_ss: real-space FKEM early exit; 0 disables it
 nonlimber_tolerance_ss: 0.0002
-# lmax_nonlimber: galaxy clustering and galaxy-galaxy lensing use the exact
-# (non-Limber, FKEM) C_ell below this multipole, Limber above (core default 150).
+# lmax_nonlimber: galaxy clustering, galaxy-galaxy lensing and, with
+# adopt_limber_ss: 0, cosmic shear use the exact (non-Limber, FKEM) C_ell below
+# this multipole, Limber above (core default 150).
 # Larger = more exact multipoles, slower
 # The ordinary and Fisher calculations keep the same multipole cap.
 # The accuracy checks compare its prediction with larger caps.
-# used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
+# used only when adopt_limber_gg: 0, adopt_limber_gs: 0 or adopt_limber_ss: 0
 lmax_nonlimber: 225
 # integration_accuracy: quadrature nodes of the line-of-sight integrals (each C_ell is
 # a weighted sum of its integrand at fixed Gauss-Legendre nodes in comoving distance).
@@ -124,8 +128,9 @@ adopt_limber_gg: 0
 # script that calls ci.set_nuisance_hod: no yaml parameter sets the HOD
 include_HOD_GX: 0
 # include_halo_IA: 0 = the IA_model below, 1 = halo-model IA (Fortuna et al. 2021;
-# NLA only, Limber gs, include_HOD_GX = 0, no cluster or CMB lensing). 1 works only
-# in a script that calls ci.set_nuisance_ia_halo
+# NLA only, include_HOD_GX = 0, no cluster or CMB lensing). 1 needs Limber gs and
+# shear (adopt_limber_gs: 1, adopt_limber_ss: 1): the FKEM gs and shear paths stop
+# the run with an error. 1 works only in a script that calls ci.set_nuisance_ia_halo
 include_halo_IA: 0
 
 # For optical sampling, true skips the cold matter and baryon spectrum
