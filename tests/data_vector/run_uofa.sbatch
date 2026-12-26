@@ -28,8 +28,8 @@
 # The time limit (hours:minutes:seconds). Slurm stops the job after 18
 # hours; submit again with --resume RUN_FOLDER to continue the run.
 #SBATCH --time=18:00:00
-# The queue, the quality of service and the account that pays: values
-# of one group on the University of Arizona cluster. Change all three
+# The queue, excluded nodes, quality of service and account are values
+# for one group on the University of Arizona cluster. Review all four
 # for another group or site.
 #SBATCH --partition=high_priority
 #SBATCH --exclude=r5u07n1,r5u08n1,r5u19n1,r5u20n1,r5u24n1
